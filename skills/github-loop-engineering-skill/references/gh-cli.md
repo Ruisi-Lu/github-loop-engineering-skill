@@ -357,7 +357,7 @@ Keep the runs whose head SHA is the commit and whose event is `pull_request`, or
 
 Don't infer CI from `mergeStateStatus`. GitHub computes it in the background, it also reflects reviews and branch rules, and it doesn't name a failing check.
 
-The merge gate also needs to know which commands CI ran, so that it runs only the rest itself. Read the workflow file at the head commit, with `git show <sha>:.github/workflows/<file>` in a checkout or the raw contents read with `?ref=<sha>`, and match its steps with the steps the run reports as succeeded. A skipped step didn't run its command, and a step that can't fail, through `continue-on-error` or `|| true`, proves nothing.
+The merge gate also needs to know which commands CI ran, because a command that neither CI nor the verification record covers fails its condition 6. Read the workflow file at the head commit, with `git show <sha>:.github/workflows/<file>` in a checkout or the raw contents read with `?ref=<sha>`, and match its steps with the steps the run reports as succeeded. A skipped step didn't run its command, and a step that can't fail, through `continue-on-error` or `|| true`, proves nothing.
 
 ### Merge a pull request
 
@@ -370,7 +370,7 @@ gh pr merge 128 -R octo-org/widgets --squash \
 gh pr view 128 -R octo-org/widgets --json state,mergedAt,mergeCommit
 ```
 
-Use `--merge` instead of `--squash` for a pull request that integrates several issues. If the head moved after the gate, the merge fails. Then check the gate again for what the new commits change. Never pass `--admin` or `--auto`: the first bypasses the repository's rules, and the second merges later, after the gate's reads are stale. When the repository uses a merge queue, gh adds the pull request to the queue instead of merging it, so read its state until it merged or left the queue. `mergeCommit` names the merge commit for [After the merge](pull-requests.md#after-the-merge).
+Use `--merge` instead of `--squash` for a pull request that integrates several issues, or that another open leaf was started from. If the head moved after the gate, the merge fails. Then check the gate again for what the new commits change. Never pass `--admin` or `--auto`: the first bypasses the repository's rules, and the second merges later, after the gate's reads are stale. When the repository uses a merge queue, gh adds the pull request to the queue instead of merging it, so read its state until it merged or left the queue. `mergeCommit` names the merge commit for [After the merge](pull-requests.md#after-the-merge).
 
 ## What gh can't do
 

@@ -53,7 +53,7 @@ Current progress with absolute dates, and anything the work waits for. When it w
 
 ## Pointers
 
-- Parent: owner/repo#40
+- Parent issue: owner/repo#40
 - Prerequisites (blocked by): owner/repo#41, owner/repo#42
 - Files: path/to/file
 - PRs and commits: owner/repo#123, abc1234

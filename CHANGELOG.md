@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-These changes come from an unattended fan-out in which eight finished leaves stayed in the coordinator's workspace behind one `review:human` pull request. They were built on one another and mixed both review lanes, so the batch rules excluded them, and the plan was eight more pull requests, each opened after the one before it merged, with a separate approval and a separate preview for each interface leaf.
+These changes come from an unattended fan-out in which eight finished leaves stayed in the coordinator's workspace behind one `review:human` pull request. They were built on one another and mixed both review lanes, so the batch rules excluded them, and the plan was eight more pull requests, each opened after the one before it merged, with a separate approval and a separate preview for each interface leaf. The coordinator had loaded the skill once, five days and eleven context compactions earlier, and never opened `references/fan-out.md` or `references/pull-requests.md` in that session. A review of the whole skill followed.
 
 ### Changed
 
@@ -16,6 +16,16 @@ These changes come from an unattended fan-out in which eight finished leaves sta
 ### Added
 
 - Add leaves to an open pull request (`references/fan-out.md#batch-leaves-into-one-pull-request`). A leaf that finishes while the pull request it belongs with still waits is merged into that pull request's branch locally. The pull request returns to draft, takes one ordinary push for everything added, gets the batch layout in its body, and is marked ready again. A pull request that a person already approved, or a `review:ai` one that waits only for CI, merges as it is.
+- Read the references again after a compacted context (`SKILL.md#read-the-references`, `references/fan-out.md#resume-after-an-interruption`). A summary keeps what was done, not the rules. A conversation that continues from a summary counts as an interruption: the agent reads the skill and the references again before the next operation they cover, and the run log begins with the skill's path, its version, and the references to read again.
+- Starting a leaf early has a condition (`SKILL.md#fan-out-from-a-parent-issue`). When the ready set is empty, a leaf may start from its prerequisite's head only if every open prerequisite is finished and waits for its merge, and never in a repository that allows only squash merges.
+
+### Fixed
+
+- A revert of a merge that broke the base can pass the merge gate (`references/pull-requests.md#merge-gate`). Condition 8 failed every pull request that closes no issue, which left a red base with no way to merge its own revert. A fix forward reopens the issue it repairs and closes it again.
+- A pull request that another open leaf was started from merges with a merge commit, not a squash (`references/pull-requests.md#merge`). A squash made that leaf conflict with the base on every line it changed further. In a repository that allows only squash merges, a leaf no longer starts from another leaf's head.
+- `references/gh-cli.md` no longer says the merge gate runs the commands CI didn't, which 6.2.0 had removed from the gate.
+- The assignee names an account, not a session (`SKILL.md#claim-the-issue`): an agent asks before continuing an active issue whose progress its own conversation and run log don't account for.
+- Smaller corrections: the skill names five ideas, review feedback in a batch is committed on its leaf's branch, and the `Pointers` example uses the templates' `Parent issue` label.
 
 ## [6.2.0] - 2026-11-22
 
