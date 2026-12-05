@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [6.3.0] - 2026-12-05
+
 These changes come from an unattended fan-out in which eight finished leaves stayed in the coordinator's workspace behind one `review:human` pull request. They were built on one another and mixed both review lanes, so the batch rules excluded them, and the plan was eight more pull requests, each opened after the one before it merged, with a separate approval and a separate preview for each interface leaf. The coordinator had loaded the skill once, five days and eleven context compactions earlier, and never opened `references/fan-out.md` or `references/pull-requests.md` in that session. A review of the whole skill followed.
 
 ### Changed
@@ -314,7 +316,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.2.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.3.0...HEAD
+[6.3.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.2.0...github-loop-engineering--v6.3.0
 [6.2.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.1.0...github-loop-engineering--v6.2.0
 [6.1.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.0.0...github-loop-engineering--v6.1.0
 [6.0.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v5.1.0...github-loop-engineering--v6.0.0
