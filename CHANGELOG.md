@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+These changes come from an unattended fan-out in which eight finished leaves stayed in the coordinator's workspace behind one `review:human` pull request. They were built on one another and mixed both review lanes, so the batch rules excluded them, and the plan was eight more pull requests, each opened after the one before it merged, with a separate approval and a separate preview for each interface leaf.
+
+### Changed
+
+- Finished leaves are merged locally instead of queued (`references/fan-out.md#batch-leaves-into-one-pull-request`, `SKILL.md#fan-out-from-a-parent-issue`). Combining them is the coordinator's job, done without being asked: each time a leaf passes review, and before stopping to wait for a person, every finished leaf goes out, alone, in a batch, or into the open pull request it belongs with. The only pull request worth waiting for locally is a `review:ai` one that needs nothing but its CI.
+- A batch no longer needs one shared lane or the same files (`references/fan-out.md#batch-leaves-into-one-pull-request`). Finished leaves go together when they are built on one another, change the same files, or are `review:human` leaves of one parent for the same reviewer, even on different screens. A batch is `review:human` as soon as one leaf is. An independent `review:ai` leaf still stays out of a human batch, but one in a chain with a `review:human` leaf goes in. The limit of five leaves doesn't split a chain, and a leaf is merged into the batch after the leaf it was built on.
+- A leaf built on an unmerged prerequisite goes out with it (`SKILL.md#plan-a-work-graph`, `references/pull-requests.md#open`). It no longer waits for the prerequisite to merge before opening a pull request of its own.
+- One reviewer gets one pull request (`references/pull-requests.md#classify`): one run of the batch's head as the preview, one review interview, one approval. A change the reviewer asks for is a new commit on its leaf's branch, merged into the batch again, and a leaf the reviewer turns down is taken out so the rest doesn't wait.
+
+### Added
+
+- Add leaves to an open pull request (`references/fan-out.md#batch-leaves-into-one-pull-request`). A leaf that finishes while the pull request it belongs with still waits is merged into that pull request's branch locally. The pull request returns to draft, takes one ordinary push for everything added, gets the batch layout in its body, and is marked ready again. A pull request that a person already approved, or a `review:ai` one that waits only for CI, merges as it is.
+
 ## [6.2.0] - 2026-11-22
 
 ### Changed
