@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Parallel work is merged locally as it finishes, but pushed only at its topic's stopping point (`references/fan-out.md#batch-leaves-into-one-pull-request`, `SKILL.md#fan-out-from-a-parent-issue`). 6.3.0 sent every finished leaf out each time a leaf passed review, so issues of one topic were pushed one by one, and a pull request was pushed again for each leaf that joined it. The CI runs lined up and held up every other pull request. A topic is the work that belongs together, such as a parent's children or separate issues of one feature, whether it was handed out in one round or over time. Its finished work, whether a batch, an issue that goes out alone, or issues added to an open pull request, stays local until no issue of the topic is still in progress, a batch is full, or the coordinator is about to stop and wait for a person, and is then pushed once. Each topic pushes on its own, its batches are decided at once at the stopping point, and its issues that share no file may share a batch because CI time is what limits it. Several issues of one topic without a common parent are coordinated the same way.
+
 ## [6.3.0] - 2026-12-05
 
 These changes come from an unattended fan-out in which eight finished leaves stayed in the coordinator's workspace behind one `review:human` pull request. They were built on one another and mixed both review lanes, so the batch rules excluded them, and the plan was eight more pull requests, each opened after the one before it merged, with a separate approval and a separate preview for each interface leaf. The coordinator had loaded the skill once, five days and eleven context compactions earlier, and never opened `references/fan-out.md` or `references/pull-requests.md` in that session. A review of the whole skill followed.
