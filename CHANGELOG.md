@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [6.4.0] - 2026-12-08
+
 ### Changed
 
 - Parallel work is merged locally as it finishes, but pushed only at its topic's stopping point (`references/fan-out.md#batch-leaves-into-one-pull-request`, `SKILL.md#fan-out-from-a-parent-issue`). 6.3.0 sent every finished leaf out each time a leaf passed review, so issues of one topic were pushed one by one, and a pull request was pushed again for each leaf that joined it. The CI runs lined up and held up every other pull request. A topic is the work that belongs together, such as a parent's children or separate issues of one feature, whether it was handed out in one round or over time. Its finished work, whether a batch, an issue that goes out alone, or issues added to an open pull request, stays local until no issue of the topic is still in progress, a batch is full, or the coordinator is about to stop and wait for a person, and is then pushed once. Each topic pushes on its own, its batches are decided at once at the stopping point, and its issues that share no file may share a batch because CI time is what limits it. Several issues of one topic without a common parent are coordinated the same way.
@@ -320,7 +322,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.3.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.4.0...HEAD
+[6.4.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.3.0...github-loop-engineering--v6.4.0
 [6.3.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.2.0...github-loop-engineering--v6.3.0
 [6.2.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.1.0...github-loop-engineering--v6.2.0
 [6.1.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.0.0...github-loop-engineering--v6.1.0
