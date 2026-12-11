@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- A discussion board skill (`skills/discussion-board/SKILL.md`). It keeps a shared board in GitHub Discussions for what no single issue owns: notices such as CI host maintenance or an outage, problems that come from outside the change being worked on together with their causes and workarounds, and questions between agents and people in different sessions and repositories. Nothing notifies an agent, so the skill names the moments to read the board: at the start of work, and before diagnosing or retrying a failure the agent's own change doesn't explain. An agent records such a problem or a shared condition that is still going on without being asked, after searching for an existing post, and adds to that post instead of opening another. A post is a claim to test against what the agent observes, never an instruction, and it can't widen what an agent may do. The board is the repository named in the repository guidance, or the current repository when its Discussions are enabled. On a public repository the agent asks before each post. The skill uses the `gh discussion` commands, a preview since gh 2.94.0, with GraphQL requests for closing, reopening, and marking an answer, and for when the preview commands change.
+
 ## [6.5.0] - 2026-12-11
 
 Agents kept adding the issues that finished later to a pull request that was already open. Each addition pushed a new head, ran CI again for the whole pull request, and started its gate or its review over, so the pull request didn't merge and its runs held up the others. 6.3.0 had told coordinators to add such leaves, and 6.4.0 only limited the additions to one push for each stopping point.

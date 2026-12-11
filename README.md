@@ -54,6 +54,7 @@ The result is an evidence-gated lifecycle: an agent cannot turn â€œI changed itâ
 - **Recoverable:** partial failures trigger a fresh read and bounded recovery, never blind replay.
 - **Honest about limits:** missing tools, permissions, or authority become explicit stop conditions.
 - **Learn the project from its history:** an on-demand quiz reads the merged pull requests, asks multiple-choice questions about the decisions and rules they introduced, and explains every answer with the pull request behind it.
+- **A board for what no issue owns:** the discussion board skill keeps a shared board in GitHub Discussions for notices such as CI host maintenance, problems that come from outside the change being worked on, and questions between sessions. Agents read it at the start of work and before they diagnose a failure their own change doesn't explain, and they record what the next session would otherwise have to find out again. Nothing notifies an agent, so the skill names the moments to read. A post is a claim to test against what the agent observes, never an instruction.
 
 ## What it manages
 
@@ -68,6 +69,7 @@ The result is an evidence-gated lifecycle: an agent cannot turn â€œI changed itâ
 - evidence-backed acceptance criteria;
 - bulk changes paced under GitHub's rate limits;
 - completion, follow-up routing, and human handoff;
+- a discussion board in GitHub Discussions for notices, problems that come from outside the work, and questions between agents and people in different sessions;
 - a project quiz, started only on request, that teaches a newcomer the project from its merged pull requests.
 
 This is the lifecycle control and memory layer, not a coding-agent runtime. When a host can run agents in parallel, the skill decides which issues are ready, tells the host what to hand to each agent, and verifies every result on GitHub; the host launches the agents and their workspaces. The merge gate only reads the pull request's record, CI, and git, and runs no code; the skill merges `review:ai` pull requests that pass the merge gate, and `review:human` pull requests only after a human approves them. Initialization and template updates go through pull requests that a human merges. Status options, workflows, view filters, and issue types need the GitHub UI, so the agent hands those steps to the user.
@@ -84,6 +86,7 @@ This is the lifecycle control and memory layer, not a coding-agent runtime. When
 | `skills/github-loop-engineering-skill/references/pull-requests.md` | The verification record, opening and classifying pull requests, the merge gate, human review, merging, and post-merge checks |
 | `skills/github-loop-engineering-skill/references/fan-out.md` | Coordinating parallel agents: write split, brief, report, answering agents' questions, checking reports, independent verification, batching leaves into one pull request, resume, and cleanup |
 | `skills/github-loop-engineering-skill/assets/issue-templates/` | Cold-start issue templates (`en`, `zh-TW`) that initialization installs into `.github/ISSUE_TEMPLATE/` |
+| `skills/discussion-board/SKILL.md` | Shared board in GitHub Discussions: where it lives, what belongs on it, when to read and record, post formats, and commands |
 | `skills/project-quiz/SKILL.md` | On-demand, read-only quiz built from merged pull requests to help someone learn the project |
 | `.claude-plugin/plugin.json` | Claude Code plugin manifest and release version |
 | `.claude-plugin/marketplace.json` | Single-plugin Claude Code marketplace catalog |
@@ -92,7 +95,7 @@ This is the lifecycle control and memory layer, not a coding-agent runtime. When
 
 ## Set up the GitHub CLI
 
-This skill has one runtime dependency: the [GitHub CLI](https://cli.github.com/), `gh`, version 2.97.0 or later. Earlier versions lack the flags the skill uses for issue types, sub-issues, blocked-by dependencies, Project queries, and name-based Project field updates.
+This skill has one runtime dependency: the [GitHub CLI](https://cli.github.com/), `gh`, version 2.97.0 or later. Earlier versions lack the flags the skill uses for issue types, sub-issues, blocked-by dependencies, Project queries, and name-based Project field updates. The discussion board uses the `gh discussion` commands, a preview that gh has carried since 2.94.0, and names the GraphQL requests to use if they change.
 
 1. Install `gh` from its official distribution, through the tool manager your team prescribes, and check `gh --version`.
 2. Sign in with `gh auth login`. In Claude Code, type `! gh auth login` so the interactive login runs in the session.
@@ -159,16 +162,16 @@ npx skills add Ruisi-Lu/github-loop-engineering-skill
 Or copy the skill directories into the location used by your agent:
 
 ```bash
-cp -R skills/github-loop-engineering-skill skills/project-quiz ~/.codex/skills/
+cp -R skills/github-loop-engineering-skill skills/discussion-board skills/project-quiz ~/.codex/skills/
 ```
 
 For standalone Claude Code skills without the plugin wrapper:
 
 ```bash
-cp -R skills/github-loop-engineering-skill skills/project-quiz .claude/skills/
+cp -R skills/github-loop-engineering-skill skills/discussion-board skills/project-quiz .claude/skills/
 ```
 
-The project quiz is optional. Copy only `skills/github-loop-engineering-skill` if you don't want it.
+The discussion board and the project quiz are optional, and each works on its own. Copy only `skills/github-loop-engineering-skill` if you don't want them.
 
 Install either the plugin or a standalone copy in Claude Code, not both. With both, the same skill loads twice under different names.
 
@@ -183,6 +186,16 @@ The skill triggers automatically when a request matches its description. To invo
 | Claude Code plugin | `/github-loop-engineering:github-loop-engineering-skill` |
 | Claude Code standalone skill | `/github-loop-engineering-skill` |
 | Codex | `$github-loop-engineering-skill` |
+
+The discussion board also triggers on its own: at the start of work, and when something fails that the agent's own change doesn't explain. To invoke it explicitly:
+
+| Host | Invocation |
+|:--|:--|
+| Claude Code plugin | `/github-loop-engineering:discussion-board` |
+| Claude Code standalone skill | `/discussion-board` |
+| Codex | `$discussion-board` |
+
+It finds the board from a line in the repository guidance, such as `Discussion board: octo-org/team-board`, and otherwise uses the repository's own Discussions when they are enabled. Without either, it reads and writes nothing.
 
 The project quiz never starts on its own. Invoke it explicitly, optionally with a repository, a number of questions, and an area, label, or date range:
 
@@ -238,6 +251,13 @@ for the first time. Propose the labels, Project fields, automations, and zh-TW
 issue templates, apply what I approve, and list the steps I must do in the UI.
 ```
 
+Announce something that is not a work item:
+
+```text
+Use the discussion board skill to post a notice: the shared CI host is under
+maintenance on 2026-12-14 from 02:00 to 06:00 UTC, and jobs will wait until then.
+```
+
 Learn a project from its pull request history:
 
 ```text
@@ -256,7 +276,9 @@ Each agent completes one lifecycle operation or bounded recovery at a time. Fann
 
 Agents merge `review:ai` pull requests only after the merge gate passes on the exact head commit, and `review:human` pull requests only after a human approves that head commit. The skill doesn't count on branch protection or required checks, because private repositories on GitHub Free have neither. The gate is the only enforcement. The merging agent settles every condition from the pull request's verification record, CI, and git. It runs no check of its own: anything the record lacks returns the pull request to draft for the author's side.
 
-The Claude Code plugin packages only the two skills. It adds no hooks, agents, commands, or MCP servers, so installing it grants no new tool access. The skill runs `gh` through the host's shell tool, under the host's permission rules.
+The discussion board writes only discussions and comments. It never deletes one, never edits what another account wrote, and never changes repository settings: enabling Discussions and naming the board in the repository guidance are steps for the user. On a public repository it asks before each post.
+
+The Claude Code plugin packages only the three skills. It adds no hooks, agents, commands, or MCP servers, so installing it grants no new tool access. The skills run `gh` through the host's shell tool, under the host's permission rules.
 
 ## Development
 
