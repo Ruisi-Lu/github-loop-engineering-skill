@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [6.5.0] - 2026-12-11
+
 Agents kept adding the issues that finished later to a pull request that was already open. Each addition pushed a new head, ran CI again for the whole pull request, and started its gate or its review over, so the pull request didn't merge and its runs held up the others. 6.3.0 had told coordinators to add such leaves, and 6.4.0 only limited the additions to one push for each stopping point.
 
 ### Changed
@@ -334,7 +336,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.4.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.5.0...HEAD
+[6.5.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.4.0...github-loop-engineering--v6.5.0
 [6.4.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.3.0...github-loop-engineering--v6.4.0
 [6.3.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.2.0...github-loop-engineering--v6.3.0
 [6.2.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.1.0...github-loop-engineering--v6.2.0
