@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+Agents kept adding the issues that finished later to a pull request that was already open. Each addition pushed a new head, ran CI again for the whole pull request, and started its gate or its review over, so the pull request didn't merge and its runs held up the others. 6.3.0 had told coordinators to add such leaves, and 6.4.0 only limited the additions to one push for each stopping point.
+
+### Changed
+
+- An open pull request takes fixes only (`references/pull-requests.md#an-open-pr-takes-fixes-only`, `SKILL.md#pull-requests`). What it holds is settled when it opens. Afterwards it gets a new commit only for a failure in its CI or checks, what the merge gate or a reviewer sent it back for, a change a reviewer asked for in what it holds, a defect in its change, or a conflict at its turn to merge, and the fixes are pushed together. Another issue never goes into it, however small or related, and neither does a follow-up or a fix for code it doesn't change: its `Closes` lines don't grow. Only the user or repository guidance can decide otherwise, for one named pull request.
+- Work that finishes after its topic's pull request opened goes into the topic's next batch (`references/fan-out.md#batch-leaves-into-one-pull-request`, `SKILL.md#fan-out-from-a-parent-issue`). Work that doesn't need the open pull request goes out as its own pull request at the next stopping point. Work built on the open pull request stays local, in one batch with everything else that finishes on top of it, until that pull request merged, and is then pushed once. Its issue's `State` and the run log name the pull request it waits for, and the coordinator tells the person it asks for a review what waits behind that pull request.
+- Before stopping to wait for a person, everything finished is still put into an open pull request, except a batch built on a pull request that is still open (`references/fan-out.md#batch-leaves-into-one-pull-request`, `SKILL.md#fan-out-from-a-parent-issue`).
+
+### Removed
+
+- Adding leaves to an open pull request, which 6.3.0 introduced (`references/fan-out.md#batch-leaves-into-one-pull-request`). A pull request from an earlier version that had leaves added is still read as before (`references/pull-requests.md#how-to-read-it`).
+
 ## [6.4.0] - 2026-12-08
 
 ### Changed
