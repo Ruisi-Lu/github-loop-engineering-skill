@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [6.6.0] - 2026-12-12
+
 ### Added
 
 - The plugin tells the agent when its version changed (`hooks/hooks.json`, `hooks/update-notice.sh`). A new release used to reach an agent only when it loaded a skill again, and a conversation resumed after an update went on following the text it had loaded under the earlier version. A session-start hook now compares the version in the plugin's manifest with the version it recorded in the plugin's data directory. When they differ, it tells the agent the two versions, to read the skills and their references again, and where the changelog is, and it shows the user one line. A conversation is compared with the version it last started under, and a new conversation with the last session on the machine, so the first session after an update and every conversation resumed after it are told once. The first session after installation records the version and says nothing. The hook reads only the manifest and its own state, uses no network, updates nothing, and stays silent on any failure. This is the plugin's first hook, and `README.md#design-boundaries` says what it does. A standalone copy of the skills has no hook.
@@ -342,6 +344,7 @@ First versioned release. Earlier commits were unversioned.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
 [Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.5.0...HEAD
+[6.6.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.5.0...github-loop-engineering--v6.6.0
 [6.5.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.4.0...github-loop-engineering--v6.5.0
 [6.4.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.3.0...github-loop-engineering--v6.4.0
 [6.3.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.2.0...github-loop-engineering--v6.3.0
