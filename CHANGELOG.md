@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [6.7.0] - 2026-12-20
+
 Claude Code 2.1.353 starts agents in ways the skill didn't account for. Its dynamic workflows run a round of agents from a script, show the user each stage's progress, and return each agent's result as structured output, and the skill had no way to use them. It can start an agent as a fork, a copy of the coordinator's conversation on the coordinator's model, which is no fresh reader for the acceptance check or the verifier. And it can start an agent in a remote environment, whose commits reach the coordinator only through a push.
 
 ### Added
@@ -350,7 +352,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.5.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.7.0...HEAD
+[6.7.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.6.0...github-loop-engineering--v6.7.0
 [6.6.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.5.0...github-loop-engineering--v6.6.0
 [6.5.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.4.0...github-loop-engineering--v6.5.0
 [6.4.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.3.0...github-loop-engineering--v6.4.0
