@@ -8,6 +8,7 @@ These practices come from a production run in which parallel agents completed a 
 
 - [Who writes what](#who-writes-what)
 - [Write one brief](#write-one-brief)
+- [Start each agent](#start-each-agent)
 - [Agent report](#agent-report)
 - [Answer the agents' questions](#answer-the-agents-questions)
 - [Review before anything goes out](#review-before-anything-goes-out)
@@ -50,13 +51,26 @@ Write one brief for the whole run, in a file every agent reads, and point each a
 - where heavy builds and tests run, and the lock on any shared test environment, so parallel agents don't overload one machine or deploy over each other;
 - where test evidence and scratch files go, and what never goes into them in a public repository;
 - to [ask you](#answer-the-agents-questions), not the user and not another agent, whatever its issue, the brief, and the repository don't answer, instead of guessing, and how a question reaches you on this host;
-- the [report](#agent-report) to send, and when to stop: done, blocked by something outside the leaf, a question it can't work around while it waits for your answer, or the same failure twice without a new approach.
+- the [report](#agent-report) to send, and when to stop: done, blocked by something outside the leaf, a question it can't work around while it waits for your answer, or the same failure twice without a new approach;
+- to write handoff notes before it stops for any reason but done: what it learned, what it tried and how that went, and its next step, in a file among the scratch files. When the host can't resume the agent, the new agent that continues on its workspace has only those notes and the report.
 
-Keep a brief that names your own machines or habits out of the repository's shared guidance files, because every contributor's agent loads those. Tell agents to commit a checkpoint every hour or so, through the pre-commit gate, so an interruption loses little. Choose each agent's model and effort for its leaf's risk rather than one setting for every leaf.
+Keep a brief that names your own machines or habits out of the repository's shared guidance files, because every contributor's agent loads those. Tell agents to commit a checkpoint every hour or so, through the pre-commit gate, so an interruption loses little.
+
+## Start each agent
+
+How the host starts an agent decides what the agent knows, where its commits end up, and how hard it works. Decide all three for every agent you start.
+
+**Start it fresh.** Some hosts can start an agent as a copy of your own conversation, often called a fork. A copy has read everything you read in this run, and it runs on your model at your effort, whatever you ask for. Don't start a leaf agent, the [acceptance check](pull-requests.md#acceptance-check), or the [verifier](#verify-risky-leaves-independently) as one. The check and the verifier are worth something only because they haven't seen the implementing agent's report or what you made of it. A leaf agent that starts from its issue and the brief shows that the issue can be started cold, and it can run on the model and effort its leaf needs. A copy is fine for side work of your own, such as reading a long CI log.
+
+**Keep its commits where you can read them.** A leaf agent's workspace is a worktree of the repository you work in, or another checkout whose commits you can read without a push. Don't start a leaf agent in a remote or cloud environment that can hand its work over only by pushing it: the push publishes what you haven't read and starts a CI run, and a [batch](#batch-leaves-into-one-pull-request) needs every leaf's branch locally. A host that creates the workspace also picks the commit it starts from, which isn't always the one you mean. Name the start commit in the prompt, the base branch's tip or the head of the leaf this one is built on, and have the agent confirm that its workspace is at that commit before its first change. Write the workspace path and the branch the host reports into the [run log](#keep-a-run-log).
+
+**Name the model and the effort.** Choose each agent's model and effort for its leaf's risk rather than one setting for every leaf, and name both on the start when the host takes them. Guidance from the repository, the organization, or the user on models and effort wins, and so does an agent type that fixes its own. Write each agent's model into the run log, because the [verification record](pull-requests.md#verification-record) names the model behind each entry.
+
+**Run a round as a workflow where the host has one.** Some hosts can run a script that starts a round's agents, passes each agent's result to the next stage, and shows the user how far every stage is, such as Claude Code's dynamic workflows. On such a host, hand out a round of two or more leaves through a workflow, as [fan-out-workflow.md](fan-out-workflow.md) describes: the leaf agents, the acceptance check, and the verifier are its stages, each stage reports its progress, and each agent returns its report as structured output with fixed fields. The script only starts agents and carries their results. Answering questions, the review, the review lane, the batches, every push, and every merge stay with you.
 
 ## Agent report
 
-Ask for a short report in this shape, so you can check it item by item:
+Ask for a short report in this shape, so you can check it item by item. On a host that takes an output schema, ask for the same fields as structured output, as in [fan-out-workflow.md](fan-out-workflow.md#structured-output):
 
 ```markdown
 - Branch and head commit: <branch> <sha>
@@ -72,6 +86,7 @@ Ask for a short report in this shape, so you can check it item by item:
 - Descoping proposal: none, or each criterion or scope line that looks unneeded and why. The agent still meets every criterion unless the coordinator relays the user's decision to drop it
 - Side effects: anything left running or changed on shared machines or environments
 - Not done: what the agent couldn't do, and why
+- Handoff notes: none, or the path of the notes the agent wrote before it stopped early
 ```
 
 ## Answer the agents' questions
@@ -85,14 +100,14 @@ A leaf agent asks you when its issue, the brief, and the repository don't answer
 - Give the acceptance check and the [verifier](#verify-risky-leaves-independently) the issue, not your conversation with the agent. The issue carries every answer that changed the work.
 - When a second agent asks the same question, the brief is missing it. Add it to the brief, so every later agent reads it, and answer by pointing there.
 
-How the question reaches you depends on the host. When an agent can message you while it runs, it asks and waits. When it can't, it commits a checkpoint through the pre-commit gate, stops, and puts the question in its report. You answer and resume the same agent, or start a new one on its workspace when the host can't resume it.
+How the question reaches you depends on the host. When an agent can message you while it runs, it asks and waits. When it can't, as in a workflow, it commits a checkpoint through the pre-commit gate, stops, and puts the question in its report. You answer and resume the same agent, or start a new one on its workspace when the host can't resume it.
 
 ## Review before anything goes out
 
 The report is a claim. Check it against what you can read, and don't do the agent's work again:
 
 1. Read the diff, the commits, and the pull request body draft. Check them against the repository's rules. In a public repository, also check them for secrets, internal hostnames or addresses, customer names, and personal data.
-2. Have a fresh agent run the [acceptance check](pull-requests.md#acceptance-check) on every leaf, on a smaller and faster model than the leaf agent's. Give it the issue, the branch and head commit, and the report's acceptance evidence, but not the leaf agent's reasoning. It is cheap enough to run on every leaf, and it keeps the line-by-line comparison with the criteria out of your own context. Send each "not met" back to the leaf agent, which fixes it with a new commit, and have only the criteria the fix touches checked again.
+2. Have a fresh agent run the [acceptance check](pull-requests.md#acceptance-check) on every leaf, on a smaller and faster model than the leaf agent's at low effort, started as [Start each agent](#start-each-agent) describes. Give it the issue, the branch and head commit, and the report's acceptance evidence, but not the leaf agent's reasoning. It is cheap enough to run on every leaf, and it keeps the line-by-line comparison with the criteria out of your own context. Send each "not met" back to the leaf agent, which fixes it with a new commit, and have only the criteria the fix touches checked again.
 3. Decide the review lane from the change yourself, as in [Classify](pull-requests.md#classify). Don't copy the agent's choice. Answer the report's questions as in [Answer the agents' questions](#answer-the-agents-questions), and ask the user those only they can answer as [pending decisions](../SKILL.md#mark-or-clear-a-blocker) now, so they are settled before the pull request opens.
 4. In the agent's transcript or the host's record of its tool calls, confirm that each commit passed the pre-commit review without a bypass, and that the reported checks ran on the head commit in a clean checkout and passed. Run a check yourself only when that record doesn't show it.
 5. Write what you confirmed, and the acceptance check's result, into the pull request body's [verification record](pull-requests.md#verification-record). You are the one who can read the agent's transcript, so your entry is what the merge gate and every later reviewer rely on, and nobody has to audit those commits or run those checks again.
@@ -100,7 +115,7 @@ The report is a claim. Check it against what you can read, and don't do the agen
 
 ## Verify risky leaves independently
 
-For a leaf with security or design risk, such as authentication, tenant isolation, secrets, or release signing, have a second agent try to break the change before the pull request opens. Give it the issue, the branch, and the claims to attack, but not the implementing agent's reasoning. In practice, such verifiers found real defects that the implementing agent's own tests passed: a way around an isolation boundary, secret material left behind, a race, and a check that accepted too much.
+For a leaf with security or design risk, such as authentication, tenant isolation, secrets, or release signing, have a second agent try to break the change before the pull request opens. Start it fresh, as [Start each agent](#start-each-agent) describes. Give it the issue, the branch, and the claims to attack, but not the implementing agent's reasoning. In practice, such verifiers found real defects that the implementing agent's own tests passed: a way around an isolation boundary, secret material left behind, a race, and a check that accepted too much.
 
 Hand each finding back to the implementing agent with a concrete fix, a regression test, and a mutation that undoes the fix and must make that test fail. Then review the fix yourself for variants of the same finding. A fix often closes the reported case and leaves a sibling open.
 
@@ -155,11 +170,13 @@ A fix that the open pull request takes later doesn't go into the leaves built on
 
 A usage limit, a crash, or a context reset can stop one agent or all of them at once. The agents' workspaces stay. A conversation that its host compacted or summarized is an interruption too, even though nothing stopped: the summary keeps the state of the work but not this reference or [pull-requests.md](pull-requests.md), and a coordinator that goes on from the summary alone follows the rules only as far as it remembers them. Read both again first. Then, before you resume anyone, rebuild the state from GitHub: the parent's children, their Status, the open pull requests, their CI, and their verification records. Then read your [run log](#keep-a-run-log) for what GitHub doesn't hold. An open batch pull request names its leaves and their heads in its body. A batch that wasn't pushed yet exists only in your workspace and the run log, so rebuild it from the leaves' heads the log names. Finished leaves that exist only as local branches come first when you resume: merge them into their batch as [Batch leaves into one pull request](#batch-leaves-into-one-pull-request) describes before you hand out new work, and push it once its topic is at its stopping point.
 
+A [workflow](fan-out-workflow.md#resume-a-workflow) that was interrupted is resumed, not started again, so the agents that had finished don't run a second time.
+
 A resumed agent, or a new agent that takes over a leaf, first rechecks its own state: its branch and uncommitted changes, anything it pushed, the locks it holds, and the jobs it started.
 
 ## Keep a run log
 
-GitHub holds the state of the work, but not the coordinator's own state: which agent has which leaf, workspace paths, background jobs and locks, each batch's branch, the leaves it holds with their head commits and the order they were merged in, the open pull request a batch waits for when it is built on one, each topic's issues and which of them are still in progress, and the next step for each item. Keep that in a local file outside the repository, update it at each transition, and read it after a context reset. Begin the file with the skill's path and version and the references to read again after a context reset or a compacted conversation, because the log is the first thing you open then. The log never replaces an issue's `State` or a pull request's verification record. Anything another person needs goes to GitHub.
+GitHub holds the state of the work, but not the coordinator's own state: which agent has which leaf, workspace paths, a workflow's script, input, and run id, background jobs and locks, each batch's branch, the leaves it holds with their head commits and the order they were merged in, the open pull request a batch waits for when it is built on one, each topic's issues and which of them are still in progress, and the next step for each item. Keep that in a local file outside the repository, update it at each transition, and read it after a context reset. Begin the file with the skill's path and version and the references to read again after a context reset or a compacted conversation, because the log is the first thing you open then. The log never replaces an issue's `State` or a pull request's verification record. Anything another person needs goes to GitHub.
 
 ## Clean up
 
