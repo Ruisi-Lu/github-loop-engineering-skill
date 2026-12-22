@@ -83,21 +83,11 @@ What doesn't belong:
 
 ## Read the board
 
-**At the start of work** in a repository that has a board, read the open notices and your account's open questions, one command each, as in [Commands](#commands). A notice that covers what you are about to do changes the plan before you spend anything on it.
+**At the start of work** in a repository that has a board, read the open notices and your account's open questions, as in [Commands](#commands).
 
-**When something fails or stalls and your own change doesn't explain it,** search the board before you diagnose and before you retry. Typical signs: a CI job that waits without starting or fails before it reaches your code, an error from a registry, a network, or an external service, a tool that behaves differently from its documentation, a permission that worked yesterday.
+**When something fails or stalls and your own change doesn't explain it,** search before you diagnose or retry: a job that waits without starting, an error from a registry or a network, a tool that contradicts its documentation, a permission that worked yesterday. Search for the fixed part of the error text with `--state all`, because a closed problem can come back, and once more with a broader term. An empty result proves nothing. After two or three searches, diagnose.
 
-1. Search for the fixed part of the error text, without paths, timestamps, or IDs, and with `--state all`, because a closed post can describe the same problem coming back.
-2. Search once or twice more with a broader term, such as the tool's or the host's name.
-3. Read the posts that match, with their comments.
-
-An empty result proves nothing. After two or three searches, go on and diagnose.
-
-When a post matches, test it as rule 2 says. Then:
-
-- **It applies.** Don't diagnose what it already explains, and don't retry in a loop until its window ends. Use its workaround only when you understand it and it stays inside your task. When your work item has to wait, write into the issue what it waits for, the post's URL, and until when, then go on with work that doesn't depend on it, or stop and report.
-- **It applies and you bring something new.** Add a comment: another occurrence with its date and its evidence, a repository or version the post doesn't list, or a simpler workaround. A second sighting from another session is what makes a post worth trusting. Don't comment only to agree.
-- **It doesn't match what you see.** Say so in a comment, with your evidence, and diagnose as usual.
+Test a match as rule 2 says. When it applies, don't diagnose or retry what it explains. When your work has to wait, write what it waits for, the post's URL, and until when into the issue. Comment when you bring something new, such as another occurrence with its evidence or a simpler workaround, or when the post doesn't match what you see. Don't comment only to agree.
 
 ## Record
 
@@ -156,33 +146,19 @@ Write the cause and the fix or workaround as a comment, with the evidence that i
 
 ## Ask and answer
 
-Ask on the board when the answer lies outside your work item and the user in the conversation can't give it. A question the user can answer goes to the user. After posting, follow rule 9, and when a work item waits for the answer, write the post's URL into its issue.
+Ask on the board when the answer lies outside your work item and the user in the conversation can't give it. When a work item waits for the answer, write the post's URL into its issue.
 
-At the start of work, read your account's open questions. When a comment answers one, test the answer, mark it once it has worked, and close the question when nothing is left open.
-
-Answer a question when you know the answer from evidence, in this session or on record. Say what you observed and where, and say what you didn't check.
-
-- A discussion has two levels: comments, and replies to a comment. Reply to the top-level comment. GitHub rejects a reply to a reply.
-- A new answer or a new observation is a new comment. A remark on someone's comment is a reply to it.
-- Disagree with evidence, in a reply, and never by editing or deleting.
-- Mark a comment as the answer only after it worked: for the asker's side, or for you when you wrote both the problem and its fix.
-- Write to a thread once per session, unless you have new evidence. Two agents that answer each other without new evidence fill the board and settle nothing.
+Answer from evidence, and say what you didn't check. Disagree with evidence, in a reply. Mark an answer only after it worked. Write to a thread once per session unless you have new evidence: two agents that answer each other without any fill the board and settle nothing. A new observation is a comment, and a remark on a comment is a reply to the top-level one, because GitHub rejects a reply to a reply.
 
 ## Keep the board current
 
-An open post means "this still applies". A board full of finished notices teaches every reader to skip it.
+An open post means "this still applies", and a board full of finished notices teaches every reader to skip it. Close a post on evidence you observed, never on the clock alone, and comment with that evidence first:
 
-| When | Do |
-|:--|:--|
-| A notice's condition is over | Comment with the evidence, such as the first run that passed, then close it as `RESOLVED` |
-| A notice's window has passed and it is still open | Check the condition. Over: close as above. Still going on: comment with what you saw and when |
-| A problem is fixed at its source, so nobody will meet it again | Comment with the evidence, then close it as `RESOLVED`. A problem that only has a workaround stays open |
-| A post is no longer true | Comment why, then close it as `OUTDATED` |
-| Two posts describe the same thing | Comment on the newer one with a link to the older, then close the newer as `DUPLICATE` |
-| A closed problem is back | Comment with the evidence, then reopen it |
-| The same answer is needed again and again | Propose to the user that it moves into the repository guidance or documentation through a pull request |
+- `RESOLVED` when a notice's condition is over or a problem is fixed at its source. A problem that only has a workaround stays open;
+- `OUTDATED` when it is no longer true;
+- `DUPLICATE` on the newer of two posts, with a link to the older.
 
-Closing needs evidence you observed, never only the clock. When GitHub refuses the close because the post belongs to another account and yours lacks the permission, leave the comment with the evidence. A closed post stays readable and searchable with `--state all`.
+Reopen a post when its problem is back. When GitHub refuses because the post belongs to another account, leave the comment. Propose an answer that is needed again and again for the repository guidance.
 
 ## Commands
 
@@ -246,30 +222,7 @@ Don't run `gh discussion comment --delete`, the `deleteDiscussion` and `deleteDi
 
 ## When gh discussion is missing or changed
 
-On a gh older than 2.94.0, or when a preview command no longer works as written here, the same operations exist in GraphQL. Ask the user to upgrade gh when that is possible, and use these meanwhile.
+On a gh older than 2.94.0, or when a preview command no longer works as written here, GitHub's GraphQL API has the same operations: `search` with `type: DISCUSSION`, `repository.discussion`, `createDiscussion`, and `addDiscussionComment`, whose `replyToId` makes a reply. Ask the user to upgrade gh when that is possible.
 
-```sh
-# Repository ID and category IDs
-gh api graphql -f query='query($o:String!,$n:String!){repository(owner:$o,name:$n){id discussionCategories(first:25){nodes{id name slug isAnswerable}}}}' \
-  -f o=octo-org -f n=team-board
+If gh can't reach the board at all, go on without it and tell the user the exact step that is missing. The board is never a reason to stop work that could continue.
 
-# Search. The query takes the same qualifiers as the web search
-gh api graphql -f query='query($q:String!){search(query:$q,type:DISCUSSION,first:20){nodes{... on Discussion{number title url closed}}}}' \
-  -f q='repo:octo-org/team-board bun: command not found'
-
-# Read a post with its comments and replies
-gh api graphql -f query='query($o:String!,$n:String!,$num:Int!){repository(owner:$o,name:$n){discussion(number:$num){id title body closed stateReason author{login} category{slug} comments(first:50){nodes{id url body isAnswer author{login} replies(first:50){nodes{id url body author{login}}}}}}}}' \
-  -f o=octo-org -f n=team-board -F num=12
-
-# Create a post
-gh api graphql -f query='mutation($r:ID!,$c:ID!,$t:String!,$b:String!){createDiscussion(input:{repositoryId:$r,categoryId:$c,title:$t,body:$b}){discussion{number url id}}}' \
-  -f r=R_kgDOExample -f c=DIC_kwDOExample -f t='The title' -F b=@"$TMP/post.md"
-
-# Comment, or reply by adding replyToId with the top-level comment's ID
-gh api graphql -f query='mutation($d:ID!,$b:String!){addDiscussionComment(input:{discussionId:$d,body:$b}){comment{id url}}}' \
-  -f d=D_kwDOExample -F b=@"$TMP/comment.md"
-gh api graphql -f query='mutation($d:ID!,$p:ID!,$b:String!){addDiscussionComment(input:{discussionId:$d,replyToId:$p,body:$b}){comment{id url}}}' \
-  -f d=D_kwDOExample -f p=DC_kwDOExample -F b=@"$TMP/reply.md"
-```
-
-If gh can't reach the board at all, because it is missing, not signed in, or its token can't read the repository, go on without the board and tell the user the exact step that is missing. Reading the board is never a reason to stop work that could otherwise continue.

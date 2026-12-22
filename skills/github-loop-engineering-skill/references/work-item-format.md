@@ -21,7 +21,7 @@ Run this check before creating an issue, after each substantial body update, at 
 1. Could someone with no context state the goal, the boundary, and the current state from the body alone?
 2. Are `Why`, `What`, `State`, `Acceptance criteria`, and `Pointers` all present, with content or an explicit `N/A`?
 3. Is every date absolute, and is every reference resolvable without chat history?
-4. Can each acceptance criterion be verified by a command, an observable behavior, or an artifact, before the pull request that closes it merges?
+4. Can each acceptance criterion be verified by a command, an observable behavior, or an artifact, before the pull request that closes it merges, when one does?
 5. Does `State` reflect the latest verified progress, not the state when the issue was created, without restating board fields? If the work waits for a human review, does it say why and what the reviewer must confirm?
 6. Does the body agree with the comments? A comment that puts off, rejects, or changes the work is reflected in `State`, with a link to it.
 

@@ -149,7 +149,7 @@ The templates never assign anyone. Assignment is decided when work starts. They 
 
 | Item | How |
 |:--|:--|
-| Missing labels | `gh label create`, as in [the gh reference](gh-cli.md#create-a-missing-label-during-initialization) |
+| Missing labels | `gh label create`, as in [the gh reference](gh-cli.md#canonical-operations) |
 | New Project, only when requested | `gh project create` |
 | Missing Priority field | `gh project field-create` with `--data-type SINGLE_SELECT` and the option names. Option colors and descriptions are set in the UI |
 | Project ↔ repository link | `gh project link` |

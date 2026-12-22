@@ -56,105 +56,51 @@ A reference you read hours ago may no longer be in your context. A long session 
 
 ## The loop
 
-Run every operation as:
-
 **Discover → Frame → Act → Verify → Persist → Continue or stop**
 
-- **Discover:** rebuild the current state from GitHub, not from memory.
-- **Frame:** select one bounded transition, its authorization, and the proof of success.
-- **Act:** perform the minimum mutation in dependency order.
-- **Verify:** compare freshly read state with the intended state.
-- **Persist:** write durable evidence, decisions, blockers, and handoff context.
-- **Continue or stop:** route the next authorized step, or stop at done, ambiguity, missing evidence, missing capability, repeated failure, or a human gate.
-
-Do not collapse Act and Verify into one step. A successful write response proves only that GitHub accepted a request, not that automations, linked state, or concurrent edits produced the intended result.
+Act and Verify stay separate steps: a successful write proves only that GitHub accepted a request, not that automations, linked state, or concurrent edits left the intended result.
 
 ### Discover
 
-Identify the target:
+Rebuild the state from GitHub, not from memory. Settle the repository, the project's owner and number, the item, and the final state asked for. When a write could land in the wrong place, ask one question first. A project whose title resembles the repository's name proves nothing.
 
-- the repository owner and name;
-- the project owner, owner type, and project number;
-- the issue, pull request, or project item being changed;
-- the requested final state.
+Check gh as in [Set up gh](references/gh-cli.md#set-up-gh). When it is missing or too old, or its token lacks a scope, stop before the mutation and name the exact step the user must take.
 
-Take these from an explicit URL or the repository context when possible. If several repositories or projects remain plausible and a write could land in the wrong place, ask one concise question before mutating anything. Do not guess a project merely because its title resembles the repository name.
+Before the first write, read the repository guidance, the issue templates, the labels, the project's fields and options, and, for existing work, the issue with every comment on it, because the body can lag behind. Paginate before you conclude that something is unique or absent. When guidance says the templates come from this skill, [keep them current](#keep-issue-templates-current).
 
-Check the GitHub CLI as described in [Set up gh](references/gh-cli.md#set-up-gh): `gh --version` reports 2.97.0 or later, and `gh auth status` shows a login whose token reaches the repository and, for board work, has the `project` scope, or `read:project` for reads only. If gh is missing, too old, or not authenticated, or the token lacks a scope or permission the transition needs, stop before the mutation and report the exact step the user must take, such as running `gh auth refresh -s project`. Get the host's approval before downloading software, and never print or store the token. Then resume from a fresh Discover pass.
-
-Before the first write:
-
-1. Read repository guidance and issue templates when available. When guidance says the templates come from this skill, compare them as described in [Keep issue templates current](#keep-issue-templates-current).
-2. List matching projects and verify the selected project's title and number.
-3. List the project's fields and their current options.
-4. List the existing repository labels.
-5. List issue types and custom issue fields only when the repository supports them or the request needs them.
-6. When updating existing work, read the current issue, its labels, every comment on it, its hierarchy, and its project item. The body can lag behind the comments.
-
-Paginate until uniqueness is established. Prefer human-readable field and option names, which gh resolves by name.
-
-**First-use gate.** If this Discover pass shows that the repository's issues, its board, or its pull request review have never been set up for this workflow, as defined in [references/initialization.md](references/initialization.md#when-to-initialize), stop the original transition. Propose initialization, and run it only after the user authorizes it. Resume the original request from a fresh Discover pass once initialization is verified or explicitly declined. If the user declines, work with the vocabulary that exists and don't invent labels or statuses.
+**First-use gate.** When the repository's issues, board, or pull request review were never set up for this workflow, as [initialization](references/initialization.md#when-to-initialize) defines it, stop and propose initialization. Run it only after the user authorizes it. When they decline, work with the vocabulary that exists and don't invent labels or statuses.
 
 ### Frame
 
-Define:
+Name the current state, one authorized next state, the mutations, the proof, and what would stop you. Where repository guidance says nothing:
 
-- the current observed state;
-- one requested or policy-authorized next state;
-- the exact issue and Project mutations needed;
-- the evidence that will prove success;
-- the conditions that require stopping or human input.
-
-When repository guidance sets no policy, use these defaults:
-
-- Represent actionable work as a real issue, not a draft project card.
-- Use the repository's established language and terminology.
-- Write the issue body to the cold-start contract in the [work-item format](references/work-item-format.md): why, what, current state, acceptance criteria, and pointers, with absolute dates and no session-only references.
-- Use project fields as the source of truth for board state.
-- Triage by best judgment, as described under [Status](#status) and [Priority](#priority).
-- Add a duplicate priority label only when the repository already requires field-and-label synchronization.
-- Reuse existing labels. Create or rename labels only when the user requests it, standing repository policy clearly authorizes it, or an authorized initialization adds them.
-- Leave assignees empty on creation unless the user names someone. Assign the authenticated user when work starts, as the claim on the issue.
-- Use issue types only when supported. Do not emulate them with new labels unless repository policy says to.
-- Treat follow-up work an agent discovers as a proposal. Create it only when the user requested discovery-and-creation or the repository has a standing intake policy. Give a follow-up you create the milestone or parent it belongs to, and don't add it to the current run unless it belongs there. A finished leaf often turns up one or two follow-ups, and a run that takes on all of them doesn't finish.
+- Work is a real issue, not a draft card, in the repository's language and to the [work-item format](references/work-item-format.md).
+- Project fields are the source of truth for board state. Copy them into labels only where the repository already does.
+- Labels, issue types, statuses, and fields are reused, never created, outside an authorized initialization or an explicit request.
+- Nobody is assigned on creation unless the user names someone. The assignee is the claim made when work starts.
+- A follow-up you discover is a proposal. Create it only when the user asked for that or the repository has a standing intake policy, with its milestone or parent, and keep it out of the current run unless it belongs there. A run that takes on every follow-up doesn't finish.
 
 ### Act
 
-Perform related mutations in dependency order. Change only the fields, labels, body sections, relationships, or state the framed transition requires. Keep mutations idempotent when the API supports stable issue locators or read-before-write merging.
+Change only what the transition needs, in dependency order.
 
 ### Verify
 
-Re-read the affected issue, hierarchy, pull request, or project item after each mutation, and request every field you need to compare. Verify both sides when one operation can trigger an automation elsewhere, such as closing an issue and moving a Project status.
-
-Whenever the transition created an issue, changed its body, or changed its Status, run the [cold-start check](references/work-item-format.md#cold-start-check) on the body as read back from GitHub. A failed check means the transition is not yet verified.
-
-If an operation partially succeeds, rebuild the involved state and recover only the missing part. Retry only with new evidence or a changed strategy. Do not repeat an unchanged failing call.
+Read back every field you changed, and both sides where an automation can act, such as an issue's state and its Status. When you created an issue or changed its body or Status, run the [cold-start check](references/work-item-format.md#cold-start-check) on the body as GitHub returns it. After a partial success, redo only the missing part. Never repeat an unchanged failing call.
 
 ### Persist and route
 
-Keep the issue body as the durable current-state snapshot. Put chronological decisions, validation, gotchas, and partial progress in comments. Keep Project fields synchronized with the verified lifecycle state.
-
-Report the final issue URL or number, the Project, the fields changed, the evidence, and the observed result. Route only an authorized next step. Otherwise stop with a precise handoff that describes the state, the blocker, and the condition for the next loop.
+The issue body holds the current state, comments hold the chronology, and project fields hold the lifecycle. Report what changed, the evidence, and the observed result. Take the next step only when it is authorized. Otherwise stop with a handoff that names the state, the blocker, and what would continue it.
 
 ## Verify once
 
-Work passes through several hands: the agent that implements it, a coordinator, a reviewer's agent, the agent that merges it, and often another person's agent in a later session. Each check runs once. Its result is recorded, and everyone after that reads the record instead of running the check again.
+Work passes through several agents and people. Each check runs once, is recorded, and is read by everyone after that.
 
-**Record.** When you run a check, a review, or an audit, write the result where the next reader will look. Anything about a change goes into the pull request's [verification record](references/pull-requests.md#verification-record). Acceptance evidence and decisions go into the issue. Each record names the commit SHA it covers, who ran it (the person, or the agent and its model), what it covered, and the result.
+**Record** each check, review, and audit with the commit SHA it covers, who ran it (the person, or the agent and its model), its scope, and its result. What concerns a change goes into the pull request's [verification record](references/pull-requests.md#verification-record), acceptance evidence and decisions into the issue.
 
-**Reuse.** Before you run a check, a review, or an audit, or delegate one, look for its record. A record is a claim, and you test a claim by reading it against what GitHub and git show: the commit it names is in the pull request, CI ran on that commit, a fix it names exists. You don't test it by doing the work again. Then do only what the record doesn't cover: the commits after the one it names, an area it leaves out, or a check nobody recorded. Add your result to the record, so the next reader doesn't repeat your part either. A pull request is the exception: a reviewer or a merging agent doesn't fill a gap in its record, but returns it to draft for the author's side, as in [Verification record](references/pull-requests.md#verification-record).
+**Reuse** the record before you run or delegate a check. Test it by reading, not by repeating: the commit is in the pull request, CI ran on it, the fix it names exists. Then do only what it leaves open, and add your result. At an open pull request, a gap goes back to the author's side instead. A record in any form counts, and one that names no commit covers the commits that existed when it was written.
 
-A record in any form counts, including one written before this format. One that names no commit covers the commits that existed when it was written.
-
-**Don't reuse** a record when:
-
-- it was written by someone without write access to the repository, as in a pull request from a fork;
-- what you observe contradicts it. Then run that check yourself and correct the record;
-- the user, a human reviewer, or repository guidance asks for an independent check at that point.
-
-Nothing else is a reason to repeat recorded work. A high-risk change is not one. Neither is a rule that sends some kind of work to a stronger model or a dedicated agent: such a rule decides who runs a check, not whether a finished check runs again.
-
-Reading your own write back, as rule 5 requires, is not a repeated check. It is one cheap read, and it is how the write gets verified in the first place.
+**Don't reuse** a record written by someone without write access, one that what you observe contradicts, or when the user, a human reviewer, or repository guidance asks for an independent check. Nothing else is a reason to repeat recorded work: not a high-risk change, and not a rule that sends such work to a stronger model or a dedicated agent, which decides who runs a check, not whether it runs twice.
 
 ## Work-item rules
 
@@ -203,23 +149,9 @@ Use absolute ISO dates (`YYYY-MM-DD`) for blockers, decisions, and completion no
 
 ## Operations
 
-### Create an issue
+### Create or update an issue
 
-1. Search for likely duplicates.
-2. Read labels, optional issue types, repository templates, and the [work-item format](references/work-item-format.md).
-3. Create the issue with a complete cold-startable body and only known labels, milestone, and type. Add assignees only when the user names them.
-4. Add it to the selected project. If the project's auto-add workflow already attached it, treat an already-present response as success.
-5. Set the requested project fields one at a time, by current field and option name.
-6. Read back both the issue and the project item, including every field just changed, and run the cold-start check on the returned body.
-
-### Update or reprioritize an issue
-
-1. Read the issue and its current project item.
-2. Update the relevant issue metadata or body. Preserve the rest of the body and every unrelated label.
-3. Update only the requested project fields.
-4. Verify that the issue and the board agree.
-
-When one authorized transition sets the same field value on several items, such as moving a set of accepted children to the ready option, update each item in turn, paced as [Change many items](#change-many-items) describes. Then verify every item, because a run can stop partway.
+Search for duplicates before you create. Use only labels, a milestone, and a type that exist. Add the issue to the project, where an auto-add workflow may have been faster, and set its fields. When you update, preserve the rest of the body and every unrelated label. Read back the issue and its project item, and for a set of items every one of them, because a run can stop partway.
 
 ### Start work
 
@@ -229,110 +161,77 @@ Starting work means checking that the issue is still wanted, claiming it, moving
 
 A person who decides against an issue often says so in one short comment and leaves the body and the Status as they were, so the board still lists it as ready. Before you claim an issue, or design, split, or hand out any part of it, read the comments on it and on its parents.
 
-When someone with write access has said there not to do the work, or not now, the issue is on **hold**. Don't start any part of it. Make the board say the same, quote the comment to the user, and ask whether to go ahead. When you find a hold after the work started, stop where you are and ask.
+When someone with write access has said there not to do the work, or not now, the issue is on **hold**. Don't start any part of it. Make the board say the same with an [external blocker](#mark-or-clear-a-blocker), quote the comment to the user, and ask whether to go ahead. Close the issue only when the comment clearly rejects the work. When you find a hold after the work started, stop where you are and ask.
 
-A person lifts a hold, never an agent, and only once they have seen the comment. Any person can, for as much of the work as they agree to. Record who lifted it, by login, in the issue's `State` and in a comment, which notifies the person who wrote the hold.
+A person lifts a hold, never an agent, and only once they have seen the comment. The user can, and so can anyone with write access, whoever wrote it, for as much of the work as they agree to. Record who lifted it, by login, in the issue's `State` and in a comment, which notifies the person who wrote the hold, and clear the blocker.
 
 #### Claim the issue
 
-Nobody is assigned when an issue is created. At the start transition, the assignee is the claim: it tells other people and agents that the issue is taken, so two of them don't pick up the same work. Once no hold stands on the issue, claim it before any other work on it:
+The assignee is the claim that keeps two agents or people off the same work. Once no hold stands on the issue, and before any other work on it, assign the authenticated user without asking and read the assignees back. Leave it unassigned only when the request or repository policy says so.
 
-1. Read the current assignees.
-2. If the authenticated user is already assigned, keep the assignment. The assignee names an account, not a session. When the issue is already in the active option and its `State` or notes show progress that your conversation and run log don't account for, another session on the same account may hold it: ask the user before you continue.
-3. If nobody is assigned, assign the authenticated user without asking. `gh issue edit <number> --add-assignee @me` assigns the authenticated user and leaves any other assignee in place. Leave the issue unassigned only when the request or repository policy says so, for example when only a human assigns work.
-4. If someone else is assigned, don't start, reassign, or add anyone. Report the current assignee and ask how to proceed.
-5. Add your assignment, then re-read the assignees. If the read-back shows another assignee, someone claimed the issue at the same time: remove only your own login and handle it as in step 4.
+- Someone else is assigned: don't start, reassign, or add anyone. Report it and ask. When they appear in the read-back, they claimed it at the same time, so remove only your own login.
+- You are already assigned: the assignee names an account, not a session. When the issue is active and shows progress that your conversation and run log don't account for, another session may hold it, so ask.
 
 #### Check the issue for overbuilding
 
-An issue can ask for more than its goal needs, and an agent that executes it faithfully builds all of it. Only the user can descope an acceptance criterion, so give them the chance before the work starts. Right after you claim an issue, and before you write any code, compare its `What` and acceptance criteria with its `Why` and look for items that:
+An agent that executes an issue faithfully also builds what its goal doesn't need, and only the user can descope a criterion. So before you write code, compare `What` and the criteria with `Why`. Look for what doesn't serve it, generality nobody asked for, what the repository already has, and verification beyond what its guidance asks for.
 
-- don't serve the stated `Why`;
-- build generality for a need nobody has stated, such as an option, plugin point, or abstraction layer with only one user;
-- already exist in the repository, fully or in part;
-- require verification beyond what the repository's guidance asks for at this stage.
-
-When none match, continue without saying anything. A check that asks every time slows every loop. When some match, ask the user once, with all the items in one question set, as for a [pending decision](#mark-or-clear-a-blocker): for each item, name the criterion or scope line, say why it looks unneeded, and give the choices, which are drop it, move it to a follow-up issue, or keep it, with your recommendation first. Keep working on the parts the answer doesn't affect while you wait.
-
-Record the answer in the issue as an explicit descoping decision with its date and reason, in `Out of scope` and an implementation note, so that someone who resumes the issue cold knows why the criteria are fewer. A moved item becomes a follow-up issue only under the follow-up rule in [Frame](#frame). In a fan-out, the coordinator runs this check on each leaf before handing it out, and a leaf agent that finds overbuilding during the work reports it rather than descoping on its own.
-
-While you work, build only what the acceptance criteria need. An improvement you notice along the way is a follow-up proposal, not part of the current change.
+When you find nothing, go on without a word. Otherwise ask the user once, with every item in one question set: drop it, move it to a follow-up, or keep it, your recommendation first. Work on what the answer doesn't affect meanwhile. Record it as a dated descoping decision in `Out of scope` and an implementation note. In a fan-out, the coordinator checks each leaf before the handout, and a leaf agent only reports what it finds. While you work, build only what the criteria need.
 
 #### Plan the verification
 
-Verification comes before the pull request, never after it. The merge gate needs evidence for every acceptance criterion, so a pull request whose evidence is still to come passes CI and then can't merge. It waits with green CI while the verification runs, each commit that adds evidence reruns CI, and the base moves on under it.
+Before you write code, decide what will prove each criterion and where it runs, and line up the hardware, environment, or person it needs, so that the evidence is ready when the code is. The pull request opens only with all of it.
 
-Right after the overbuilding check, and before you write code, decide for each acceptance criterion what will prove it and where that runs: a test, a command on a build machine, an end-to-end or browser run against the branch's head, a run on lab hardware or a preview environment, or a CI job. Line up what the proof needs, such as hardware, a shared test environment, or a person's time, so the evidence is ready when the code is.
-
-A criterion that only something after the merge can prove, such as a deployment of the base branch, a nightly or release build from it, or a field test scheduled for later, can never pass the merge gate in this issue. Settle it now, not when the pull request is ready: ask the user, as a [pending decision](#mark-or-clear-a-blocker), whether to prove it before the merge instead, for example with the same deployment from the branch's head, or to move it into its own issue that is blocked by this one. Record the answer as for descoping. In a fan-out, the coordinator does this for each leaf before handing it out.
+A criterion that only something after the merge can prove, such as a deployment of the base branch or a nightly build, can never pass the merge gate in this issue. Ask the user now, as a [pending decision](#mark-or-clear-a-blocker): prove it before the merge some other way, or move it into its own issue blocked by this one. In a fan-out, the coordinator does this before the handout.
 
 ### Plan a work graph
 
-Use sub-issues when parts can be independently assigned, sequenced, or accepted. Keep small implementation steps as acceptance-criteria checkboxes.
+Use sub-issues when parts can be assigned, sequenced, or accepted on their own. Smaller steps stay checkboxes. Plan parts that can run in parallel as a graph:
 
-When the parts can run in parallel, plan them as a work graph that agents can execute:
-
-- Make the parent a container. Its body states the goal and the done criteria and lists the children, and nobody implements the parent directly. Nest another level only when the grouping helps someone take a slice of the work.
-- Size each leaf for one agent pass that ends in one reviewable change, with its own acceptance criteria. A leaf must be startable from its own body, as the [work-item format](references/work-item-format.md#parent-issue) requires. Every criterion of a leaf must be provable before the leaf's pull request merges. A proof that needs the merged result, such as a deployment of the base branch or a test on site, belongs to a later child that depends on the leaf, like the exit child below, never to the leaf that changes the code.
-- When the parent's done criteria need end-to-end proof, add a final exit child that proves them, for example with an automated test. It depends on the leaves it covers.
-- Add blocked-by dependencies only between leaves, and only for real prerequisites: a leaf can't start, or can't be accepted, without another leaf's result. Keep the graph acyclic. Prefer many independent leaves and a short longest chain to a long sequence of small steps.
-- Don't stack leaves. A leaf that needs another open leaf's change starts from the base once that leaf merged. When it starts sooner, which [Fan out from a parent issue](#fan-out-from-a-parent-issue) allows only once the prerequisite is finished and waits for its merge, it starts from the prerequisite's head. It never merges the prerequisite's branch again while both are open: every later commit on either branch then becomes a conflict on the other, and the two pull requests' records overlap. When the prerequisite merges while the leaf is still in progress, the leaf brings in the base once. When the leaf is finished before the prerequisite has a pull request, the two go out as one pull request, as in [Batch leaves into one pull request](references/fan-out.md#batch-leaves-into-one-pull-request). When the prerequisite's pull request is already open, the leaf isn't added to it: it stays local until that pull request merged, as in [An open PR takes fixes only](references/pull-requests.md#an-open-pr-takes-fixes-only).
-- Keep interface changes in leaves of their own where the work allows, apart from the logic behind them. A person confirms every change to what a user sees, so only those leaves' pull requests wait for one. Put the approved design or the exact copy into such a leaf's body, asking the user for it as a [pending decision](#mark-or-clear-a-blocker), so that the review confirms a result rather than starting a redesign.
-- Check the leaves for [shared hotspots](#shared-hotspots) before you create them.
-- List each leaf's parent and prerequisites in `Pointers`.
+- The parent is a container that nobody implements. Its body holds the goal, the done criteria, and the children. When the done criteria need end-to-end proof, a final exit child gives it.
+- A leaf is one agent pass and one reviewable change, and can be started from its own body. Each of its criteria can be proven before its pull request merges. A proof that needs the merged result goes to a later child.
+- Add a blocked-by dependency only where a leaf can't start or be accepted without another's result. Prefer many independent leaves to a long chain.
+- Don't stack branches. A leaf that needs another open leaf's change starts from the base once that merged, or once from its head, as [Fan out](#fan-out-from-a-parent-issue) allows. It never merges that branch again, because each later commit on either side becomes a conflict on the other. When the prerequisite merges first, the leaf brings in the base once. Finished together, the two go out in one [batch](references/fan-out.md#batch-leaves-into-one-pull-request).
+- Interface changes get leaves of their own where the work allows, because only those wait for a person. Their body holds the approved design or the exact copy, so that the review confirms a result.
+- Look for [shared hotspots](#shared-hotspots) first.
 
 #### Shared hotspots
 
-A hotspot is a place in a file that many changes extend at the same spot, such as a central route or permission list, an API document's path list, a changelog section, an index, or a README section that every feature adds to. Two leaves that both add to it conflict, whichever merges second, and the more leaves run in parallel, the more conflicts each pull request meets before it merges. Generated files and sequence numbers are hotspots too: every leaf that adds an endpoint regenerates the same API spec and the client built from it, and two leaves that each add a database migration take the same number.
+A hotspot is a place that many changes extend: a route or permission list, a changelog section, an index, a generated API file, the next migration number. Leaves that meet there conflict at every merge. Find them in what recent merges had to resolve: `LC_ALL=C git show --remerge-diff --format= <merge commit>` marks each such file with `remerge CONFLICT`, a line git translates in other locales.
 
-1. Find the hotspots. The best evidence is the conflicts that recent merges actually resolved. For each merge commit on recent pull request branches, `LC_ALL=C git show --remerge-diff --format= <merge commit>` names every file it resolved on a `remerge CONFLICT` line, so count those files. Set `LC_ALL=C`, because git translates that line in other locales. Add the files that the leaves' scopes name or will change, and the files that the base branch's recent commits change most often, for example `git log -100 --first-parent --name-only --format= <base> | sort | uniq -c | sort -rn`. Then read where in the file the changes land. A file that many commits change in different places is not a hotspot.
-2. When a few leaves add an entry or two to the same hotspot, keep them parallel. The conflicts are small. When those leaves are finished together and the [batch](references/fan-out.md#batch-leaves-into-one-pull-request) rules put them together, the coordinator merges them locally and resolves their conflicts once. Otherwise they merge [in line](references/pull-requests.md#merge), and each one resolves its conflicts once, at its turn.
-3. Resolve a conflict in a generated file by running its generator once the rest of the merge is resolved, never by editing its conflict markers. Take a sequence number at the leaf's turn to merge rather than when the leaf starts, unless the repository names such files in a way that can't collide, such as by timestamp. Two leaves that take the same number usually don't conflict in git, so check for a collision at each turn to merge and treat one like a conflict.
-4. When the same hotspot conflicted in several pull requests within a few days, or its structure makes most leaves conflict, for example because every new endpoint must be added to several central lists, restructuring it saves more than any merge order can. Propose the restructuring to the user right away, with the conflict counts, rather than as a follow-up note: letting each module register its own entries, generating the list, splitting the file, or naming files so they can't collide. Once the user accepts, create it as its own issue at the priority of the work it slows, and make the leaves that would conflict blocked by it when it can land first.
-5. Don't split or reorganize a hotspot inside a feature leaf. Moving content conflicts with every open pull request that touches the file. A restructuring is its own change, made when few open pull requests touch that file.
+- A few leaves that add an entry or two stay parallel. Their conflicts are small and resolved once, in a batch or at their turn to merge.
+- A generated file is regenerated, never merged by hand. A sequence number is taken at the leaf's turn to merge and checked then, because git doesn't report two leaves that took the same one.
+- When a hotspot keeps conflicting, or its structure makes most leaves conflict, propose a restructuring to the user right away, with the counts. Once accepted, it is its own issue at the priority of the work it slows.
+- Never reorganize a hotspot inside a feature leaf. Moving content conflicts with every open pull request that touches the file.
 
 #### Create the children
 
-1. Create each child as a complete, cold-startable ordinary issue that names its parent in `Pointers`, and pass the parent with `gh issue create --parent`, so that creation and attachment happen in one call.
-2. For an issue that already exists, attach it with `gh issue edit <child> --parent <parent>`.
-3. Add each child to the project and initialize its fields.
-4. Add the dependencies as described in [Mark or clear a blocker](#mark-or-clear-a-blocker).
-5. Re-read the parent's sub-issues, each child's project item, and the dependencies.
-
-When bodies must reference issues that don't exist yet, create the issues one at a time in a fixed order. Check each returned number against the number the bodies assume, and stop at the first mismatch.
-
-Do not confuse the issue number, the database ID, the node ID, and the project item ID.
+Create each child with `gh issue create --parent`, name its parent and prerequisites in `Pointers`, add it to the project, and add the dependencies. Read the whole graph back. When bodies must reference issues that don't exist yet, create them one at a time in a fixed order, and stop at the first number that differs from the one the bodies assume.
 
 ### Split an issue that turns out too large
 
-An issue that is too large blocks other work. Its assignee claims all of it, so nobody else can take a part, and every issue that waits on it waits for all of it. When you find, at the start or during the work, that the issue won't end in one agent pass and one reviewable change, that part of it could be taken by someone else now, or that an issue blocked by it needs only part of it, split it before you continue. Don't ask first, unless repository guidance reserves splitting for humans. In a fan-out, a leaf agent doesn't split its leaf: it stops and proposes the split in its report, and the coordinator splits it.
+An issue that is too large blocks others, because its assignee claims all of it and whatever waits on it waits for all of it. When it won't end in one agent pass and one reviewable change, when someone else could take a part now, or when another issue needs only a part, split it without asking first, unless repository guidance reserves that for humans. In a fan-out, a leaf agent proposes the split and the coordinator makes it.
 
-1. Stop at a clean point, and record the progress so far in an implementation note with its commits and evidence.
-2. Plan the parts as a [work graph](#plan-a-work-graph). The part already in progress becomes one leaf, and it stays yours.
-3. Turn the original issue into the parent: rewrite its body to the [parent format](references/work-item-format.md#parent-issue). Move every acceptance criterion into the child that will prove it or into the parent's done criteria, so none is lost, and carry each child's finished progress into its `State`.
-4. Create the children. Assign yourself only the leaf you continue, and leave the others unassigned in the accepted option so that others can take them now. Keep the parent in the active option and remove your own assignment from it, so your claim covers only your leaf.
-5. When another issue is blocked by the original but needs only one part, move its dependency to that child, as in [Mark or clear a blocker](#mark-or-clear-a-blocker).
-6. Add an implementation note on the parent that records the split and its date. Re-read the parent, the children, and the dependencies, and run the cold-start check on each body. Then continue with your leaf.
+The original becomes the [parent](references/work-item-format.md#parent-issue) of a [work graph](#plan-a-work-graph). Every criterion moves into a child or into the parent's done criteria, so none is lost, and finished progress moves with it. Keep only the leaf you continue: unassign yourself from the parent, leave the other children unassigned in the accepted option, and move a dependency that needs one part to that child. Record the split on the parent.
 
 ### Fan out from a parent issue
 
-Use this when you are asked to work through a parent issue and the host can run agents in parallel. When you are asked to work through several issues of one topic that share no parent, such as separate issues of one feature, treat them as one ready set and coordinate them the same way, from step 2. Skip what steps 3 and 7 do to the parent: there is none to move or close, so when you stop, each open issue's handoff goes into its own `State`, and you report the state of every issue in the set to the user. Without parallel agents, work through the same ready set one leaf at a time. [references/fan-out.md](references/fan-out.md) describes the coordinator's side in full.
+Read [references/fan-out.md](references/fan-out.md) first. Issues of one topic that share no parent are coordinated the same way, and each one's handoff then goes into its own `State`. Without parallel agents, work through the same ready set one leaf at a time.
 
-1. Read the parent, its sub-issues at every level, and their project items.
-2. Find the ready set: open leaves in the accepted status that nothing blocks and nobody else is assigned to. A Project query returns it for each container, for example `parent-issue:owner/repo#40 status:Todo -is:blocked` with the project's own option names. Order the set by Priority. When the set is empty and agents are free, a leaf may start early, from its prerequisite's head, as [Plan a work graph](#plan-a-work-graph) describes, if every open prerequisite is a finished leaf that only waits for its merge. It stays blocked on the board until that merge. Don't start one on a prerequisite that is still being implemented, because its head still moves, or in a repository that allows only squash merges. Prefer a prerequisite a person doesn't have to confirm: work built on an interface the reviewer hasn't seen is redone when they turn it down.
-3. Check the parent and each leaf for a [hold](#check-that-the-work-is-still-wanted), which the ready-set query doesn't show, and [that workflows are on](references/fan-out-workflow.md#check-that-workflows-are-on) when the host has them. Then claim each leaf before handing it out: [assign](#claim-the-issue) the authenticated user, move it to the active option, and re-read it. Skip a leaf that someone else is assigned to or already started. Move the parent to the active option with its first leaf. [Check each leaf for overbuilding](#check-the-issue-for-overbuilding), [plan its verification](#plan-the-verification), and ask about all the leaves' findings in one question set.
-4. Give each claimed leaf to its own agent in an isolated workspace, such as a git worktree. Start it as [Start each agent](references/fan-out.md#start-each-agent) describes: fresh, not as a copy of your conversation, in a workspace whose commits you can read without a push, with its model and effort named. On a host that runs workflows, hand out a round of two or more leaves as one, as in [references/fan-out-workflow.md](references/fan-out-workflow.md), so each stage reports its progress and each agent returns its report as structured output. The prompt names the repository and the issue number, tells the agent to run this skill's loop on that issue only, and points it at the written [brief](references/fan-out.md#write-one-brief) that repeats the rules it doesn't inherit. The agent asks you whatever its issue and the brief don't answer, and you answer it yourself, as in [Answer the agents' questions](references/fan-out.md#answer-the-agents-questions): you hold the run's context, and you take to the user only what only the user can decide.
-5. When an agent reports back, check its report against GitHub, git, and the record of its work, as in [Review before anything goes out](references/fan-out.md#review-before-anything-goes-out), and have a fresh agent on a smaller model run the [acceptance check](references/pull-requests.md#acceptance-check) on every leaf. Have a second agent try to break a leaf with security or design risk before its pull request opens, and write the result into the pull request, as in [Verify risky leaves independently](references/fan-out.md#verify-risky-leaves-independently). Then rerun the ready-set query, because a closed leaf can unblock others, and hand out what became ready.
-6. Once a leaf's every criterion has evidence and its acceptance check found nothing left, it is ready to go out: in a pull request of its own, or in one [batch](references/fan-out.md#batch-leaves-into-one-pull-request) with the other finished leaves that are built on one another with it, change the same files, or wait for the same reviewer, so CI runs once, their conflicts are resolved locally, and a person reviews once. Merge them locally yourself, as each one finishes, without being asked. Finished work is pushed only at its topic's [stopping point](references/fan-out.md#batch-leaves-into-one-pull-request), where a topic is the work that belongs together, such as a parent's children or separate issues of one feature, whenever they were handed out: no issue of the topic is still in progress, a batch is full, or you are about to stop and wait for a person. Every push starts a CI run, so pull requests pushed one by one as leaves finish fill the CI queue and hold up every other pull request. A pull request that is already open takes no more leaves, only fixes for what it holds, as in [An open PR takes fixes only](references/pull-requests.md#an-open-pr-takes-fixes-only): a leaf that finishes later goes into the topic's next batch, and when it is built on the open pull request, that batch stays local until the pull request merged. Never keep finished leaves in your workspace to open one pull request after another: the ones that wait, wait together in one batch. Merge the pull requests in line, one at a time, as described in [Pull requests](#pull-requests): you merge the `review:ai` ones, and the `review:human` ones only after a human approves them. Leaf agents never merge, because every merge moves the base branch under every other open pull request.
-7. Stop when every child is closed, the same leaf fails twice, or a step needs a human. Before you stop to wait for a person, put every finished leaf into an open pull request, so that one answer from them moves everything that is ready. The exception is a batch built on a pull request that is still open: it stays local, and you tell the person what waits behind that pull request. Close the parent through its completion ritual, or leave a handoff comment on the parent that lists each child's state.
+1. **Find the ready set:** open leaves in the accepted status that nothing blocks and nobody is assigned to, by Priority. For each container, query `parent-issue:owner/repo#40 status:Todo -is:blocked` with the project's own option names. When it is empty, a leaf may start early from its prerequisite's head, if every open prerequisite is finished and only waits for its merge and the repository allows merge commits. Prefer one that doesn't wait for a person's review, because work built on a screen the reviewer turns down is redone.
+2. **Prepare it.** For two or more leaves, first see that [workflows are on](references/fan-out-workflow.md#check-that-workflows-are-on). Check the parent and each leaf for a [hold](#check-that-the-work-is-still-wanted), which the query doesn't show. [Claim](#claim-the-issue) each leaf, move it to the active option, [check it for overbuilding](#check-the-issue-for-overbuilding), and [plan its verification](#plan-the-verification). Ask the user about all of it in one question set. Move the parent to the active option with its first leaf.
+3. **Hand it out.** [Start](references/fan-out.md#start-each-agent) one fresh agent for each leaf, with the [brief](references/fan-out.md#write-one-brief), in a workspace whose commits you can read. Two or more leaves go out as a [workflow](references/fan-out-workflow.md) where the host has one.
+4. **Take it back.** [Check each report](references/fan-out.md#review-before-anything-goes-out) against git and the agent's record, get every leaf its acceptance check, and have [risky leaves attacked](references/fan-out.md#verify-risky-leaves-independently).
+5. **Send it out.** Combine finished leaves into [batches](references/fan-out.md#batch-leaves-into-one-pull-request) and push them at the topic's stopping point, not leaf by leaf. You push and merge. Leaf agents never do.
+6. **Go on or stop.** Rerun the ready-set query after each merge. Stop when every child is closed, a leaf failed twice, or a step needs a person. Before you wait for a person, put all finished work into open pull requests, except a batch built on one that is still open. Close the parent through its completion ritual, or leave a handoff comment on it that lists each child's state.
 
-After an interruption, such as a usage limit, a context reset, or a conversation the host compacted, read this skill and [references/fan-out.md](references/fan-out.md) again, and rebuild the state from GitHub before you resume any agent, as described in [Resume after an interruption](references/fan-out.md#resume-after-an-interruption).
+After an interruption, including a compacted conversation, read this skill and the references again and [rebuild the state from GitHub](references/fan-out.md#resume-after-an-interruption) before you resume an agent.
 
 ### Mark or clear a blocker
 
 A wait on another issue, a blocker outside the work graph, and a decision only the user can make are recorded differently.
 
-**Prerequisite issue.** Add a native blocked-by dependency from the waiting issue to its prerequisite, list the prerequisite in `Pointers`, and leave Status unchanged. The Project's `is:blocked` filter reflects the dependency, and GitHub clears it when the prerequisite closes. Write it with `gh issue edit <waiting> --add-blocked-by <prerequisite>` and read `blockedBy` back, as in [Add a prerequisite](references/gh-cli.md#add-a-prerequisite). If the write fails, keep the prerequisite in `Pointers` and report that the native dependency relation was not changed. Never leave the task looking fully linked when it is not.
+**Prerequisite issue.** Add a native blocked-by dependency from the waiting issue to its prerequisite, list the prerequisite in `Pointers`, and leave Status unchanged. The Project's `is:blocked` filter reflects the dependency, and GitHub clears it when the prerequisite closes. Write it with `gh issue edit <waiting> --add-blocked-by <prerequisite>` and read `blockedBy` back, as in [Add a prerequisite](references/gh-cli.md#canonical-operations). If the write fails, keep the prerequisite in `Pointers` and report that the native dependency relation was not changed. Never leave the task looking fully linked when it is not.
 
 **External blocker.** When marking blocked:
 
@@ -353,64 +252,40 @@ For pull requests, use an auto-closing keyword such as `Closes owner/repo#N` onl
 
 ### Pull requests
 
-Follow [references/pull-requests.md](references/pull-requests.md). In short:
+Read [references/pull-requests.md](references/pull-requests.md) before you open, push to, classify, review, or merge a pull request. Its limits:
 
-A pull request gets no code review. Code is reviewed locally before the pull request opens: each commit by the pre-commit review gate, and a high-risk change by one security review. Reviewing a pull request checks only that its content meets what this skill requires, including that those local reviews are on record. When something is missing, send the pull request back to the author's side to supply it.
-
-1. **Verify, then open.** A pull request opens only once it could merge as soon as CI is green. Before the first push, prove every acceptance criterion as [planned](#plan-the-verification): run its core behavior at least once and record the evidence. Then have a fresh agent on a smaller model run the [acceptance check](references/pull-requests.md#acceptance-check), which reads the diff and that evidence against each acceptance criterion, and run the repository's checks. Never open a pull request first and verify after it. Write a body that carries the [verification record](references/pull-requests.md#verification-record): the checks, each commit's pre-commit review, the acceptance check, any security review, and the acceptance evidence, each with the commit it covers.
-2. **Fixes only once open.** An open pull request gets a new commit only to fix what it already holds: a CI failure, what the gate or a reviewer sent it back for, a change a reviewer asked for in it, a defect in its change, or a conflict at its turn to merge. Never add another issue to it, however small or related. Every push runs its CI again, and added work starts its gate or its review over, so a pull request that keeps growing never merges and holds up the others. New work goes out in a pull request of its own, from its own branch, and work built on an open pull request stays local until that one merged, as in [An open PR takes fixes only](references/pull-requests.md#an-open-pr-takes-fixes-only).
-3. **Classify.** Label the pull request `review:ai` or `review:human` as soon as it is open. `review:human` is for a change to what a user sees or how they interact with it, which a person always confirms, a pull request that sets up this skill, such as initialization or an issue template update, a change repository guidance reserves for a person, and a pull request from a fork. A person's part is to understand the feature, not to judge technical choices. An open decision, a failed check, a high-risk change, or a change to how the repository works, such as its agent guidance, CI, or pre-commit gate, is not a reason for human review: ask the user the one question, such as whether to accept a change that loosens a rule, or fix the failure.
-4. **Merge gate.** For `review:ai`, check the gate on the head commit: the lane still fits, CI is green, every commit has a local review on record, a high-risk change has a local security review on record, every acceptance criterion has evidence and an acceptance check on record, the checks passed on the head, each issue reads as final, and the body closes its issues. The gate only reads the verification record against GitHub and git. Anything the record lacks fails the gate, and the pull request goes back to draft for the author's side. Don't assume branch protection or required checks exist.
-5. **Human review.** For `review:human`, write why it needs a person and what they must confirm, then request review. When the reviewer is in the conversation, run a [review interview](references/pull-requests.md#review-interview): teach each point in plain language, then ask a multiple-choice question about it. For an interface change, run the head and open each affected screen for the reviewer before they confirm it. Screenshots don't replace the screen. Merge only after a human approves the current head commit and the gate's other conditions hold, and record that approval in the pull request first.
-6. **Merge.** Never require a pull request to contain the base branch's latest commits. Ready pull requests merge in line, one at a time. Only the one at the front brings in the base, and only when it conflicts with it or a reviewer asks, so it resolves its conflicts once, against every merge before it. A merge commit holds only the merge and its conflict resolutions. Re-read the pull request, its reviews, and its CI right before merging, and merge with the head SHA you checked. Squash a pull request that completes one issue, and use a merge commit for one that integrates several or that another open leaf was started from. The line holds open pull requests. Finished work doesn't queue locally to open one pull request after another: changes built on one another, or waiting for the same reviewer, are merged locally into one pull request, which is pushed once at its stopping point, as in [Batch leaves into one pull request](references/fan-out.md#batch-leaves-into-one-pull-request). Only work built on a pull request that is already open waits locally for that merge.
-7. **After the merge.** Verify that the pull request merged, the merge commit changed the same files, each issue closed, and its Status is the completed option. Add the completion comment. Read the base branch's CI on the merge commit when it finishes. If it fails, stop merging and fix forward or revert first.
+- A pull request opens complete: every criterion proven, the [acceptance check](references/pull-requests.md#acceptance-check) run, and the [verification record](references/pull-requests.md#verification-record) in its body. Nothing is verified and no code is reviewed at the pull request. A gap sends it back to draft for the author's side.
+- Once open, it takes only fixes for what it holds, never another issue.
+- It is labeled `review:ai` or `review:human`. A person confirms every change to what a user sees, this skill's setup, what the repository reserves for a person, and a pull request from a fork. Anything else only a person can decide is one question to the user, not a review.
+- An agent merges only after the [merge gate](references/pull-requests.md#merge-gate) passed on the current head and while no [hold](#check-that-the-work-is-still-wanted) stands, and a `review:human` one only after a person approved that head.
+- Ready pull requests merge one at a time. Only the one at the front brings in the base, and only when it conflicts or a reviewer asks. After each merge, check the base's CI, the closed issues, and their Status.
 
 ### Complete and close
 
-1. Re-read the issue, its acceptance criteria, project fields, sub-issues, linked closing pull requests, and every comment.
-2. Confirm every acceptance criterion with evidence. Record any explicit descoping. A linked pull request is a pointer to evidence, not evidence itself.
-3. Update the issue body's durable state so it reads as the final, cold-startable record, then run the cold-start check.
-4. Add a completion comment with the outcome, pull request and commit links, validation, and authorized follow-ups.
-5. Close the issue with the appropriate state reason. When a pull request closes it, the merge takes this step, as described in [After the merge](references/pull-requests.md#after-the-merge).
-6. Re-read the project item. If an automation did not move it to the completed option, update that field and verify again.
-7. Check what the completion unblocks. Native dependencies need no update: GitHub stops treating a dependent as blocked once its last prerequisite closes. When you are fanning out, rerun the ready-set query. Update external blocker entries that pointed at this work only when authorized.
-
-Do not rely on an assumed project automation. Closing an issue and setting a project status are distinct until a read proves otherwise.
+An issue closes only when every criterion has evidence or a recorded descoping. A linked pull request points to evidence and isn't evidence itself. Read every comment again, write the final state into the body, run the cold-start check, add the [completion comment](references/work-item-format.md#completion-comment), and close with the right reason. When a pull request closes the issue, the merge does that last step, as in [After the merge](references/pull-requests.md#after-the-merge). Then read the project item and set the completed option if no automation did. GitHub unblocks dependents by itself.
 
 ### Change many items
 
-Large runs, such as creating a work graph or retriaging a board, meet limits that single transitions don't:
-
-- GitHub's secondary rate limits allow about 80 content-creating requests per minute and 500 per hour for each user, counting the web UI and both APIs. Count every issue create or update, comment, label change, project field update, and dependency write. Include what earlier runs spent in the past hour, and pace the run to stay under both limits.
-- Split long runs into chunks. Delegate each chunk with the exact commands and one write per message, and have it report what it changed and any anomaly. When a write carries content the agent must read first, such as a prepared issue body, require the read and the write in separate messages. An agent that sends both at once writes text it hasn't seen.
-- Verify with compact reads, such as `gh issue list --json` with only the fields you compare, and with Project filters such as `no:priority`. An empty filter result proves nothing until a filter that must match returns items, so run that control first.
-- Audit the writes, not only the end state. Compare every write's inputs with the intended values, using the host's record of delegated tool calls when it keeps one. A wrong write that a later write corrected still leaves a revision in the issue's edit history and a cross-reference on every issue it mentioned, and a read-back of the final state shows neither. Report any such write and what it left behind.
+- GitHub's secondary rate limits allow about 80 content-creating requests per minute and 500 per hour for each user, across the web UI and both APIs. Every create, update, comment, label, field, and dependency write counts, also those of earlier runs in the past hour.
+- An agent that reads a prepared body and writes it in the same message writes text it hasn't seen. Require the read and the write in separate messages, and one write per message.
+- An empty filter result, such as for `no:priority`, proves nothing until a filter that must match returns items.
+- Audit every write's inputs as well as the end state. A wrong write that was corrected later still leaves an edit-history revision and cross-references that a final read-back can't show. Report them.
 
 ### Initialize issues and board
 
-Run this only through the first-use gate, and only after the user authorizes it. Follow [references/initialization.md](references/initialization.md):
-
-1. Diff the repository and Project against the baseline profile. Build the plan in three lists: changes the agent will apply, UI steps for the user, and items left unchanged.
-2. Confirm the open decisions: language, Project, area labels, priority mirror, blank issues, triage authority, merge authority, and what a person must review.
-3. Create only the missing labels, views, Priority field, and Project-repository link, plus the Project if the user asked for one.
-4. Propose the chosen issue templates from [assets/issue-templates/](assets/issue-templates/), together with the recorded conventions, in a pull request. Never push to the default branch, and never merge it yourself.
-5. Hand off the manual steps. Status options, option colors and descriptions, workflows, view filters, and issue types need the GitHub UI.
-6. Verify every readable result, record user-confirmed items as confirmed rather than verified, and resume the original request from Discover.
+Only through the first-use gate, after the user authorizes it, and as [references/initialization.md](references/initialization.md) describes. Create only what is missing. Templates and conventions go out in a pull request that you never merge.
 
 ### Keep issue templates current
 
-This skill's issue templates are the source of truth for every repository that installed them. Follow [references/issue-templates.md](references/issue-templates.md): when the repository's templates differ from this skill's, finish the current transition, then propose the update in its own pull request. Never push to the default branch, and never merge it yourself.
+This skill's templates are the source of truth for every repository that installed them. When a repository's copy differs, finish the current transition, then propose the update as [references/issue-templates.md](references/issue-templates.md) describes, in a pull request that you never merge.
 
 ## Failure handling
 
-- **Missing field or option:** refresh the project fields once. Do not create, rename, or rewrite project configuration during an ordinary work-item operation. Configuration changes belong to an authorized initialization.
-- **Authorization error:** report the resource and the required read or write capability without exposing credentials.
-- **Ambiguous or stale item ID:** locate the item again by repository and issue number.
-- **Pagination:** continue with the returned cursors before concluding that an item, label, field, or project is absent.
-- **Partial failure:** report the confirmed completed steps and the exact remaining mutation.
-- **Repeated unchanged failure:** stop, and persist the attempted action, the error, and the new evidence or authority required.
-- **Secondary rate limit:** stop writing, wait at least as long as the response asks, and resume from a fresh read of the items still pending.
-- **Timeout or dropped connection during a write:** the write may have applied anyway. Read before retrying: look for the issue or pull request by title or head branch, or re-read the field. Retry only what is missing, because a blind retry of a create makes a duplicate.
-- **Denied by the host's permission system:** treat the denial as a human gate. Don't retry the action through another tool or another agent. Report it and ask the user.
-- **A read returns more than the host accepts,** such as a large diff or a parent's sub-issues with full bodies: narrow it with `--jq` to only the fields you compare, a Project query with `--query`, or the diff from a local fetch of the pull request's head.
-- **Concurrent edits:** re-read and merge intentionally. Never overwrite newer user content with an older snapshot.
+- **An unclear write:** after a timeout, a dropped connection, or a partial failure, the write may have applied. Read before you retry, and redo only what is missing, because a blind retry of a create makes a duplicate.
+- **The same failure again without a new approach:** stop, and record what you tried, the error, and what would unblock it.
+- **Denied by the host's permission system:** a human gate. Don't retry it through another tool or another agent. Report it and ask.
+- **A missing field or option:** read the fields again once. Never change project configuration in an ordinary operation.
+- **Secondary rate limit:** stop writing, wait at least as long as the response asks, and go on from a fresh read.
+- **A read that is too large for the host:** narrow it with `--jq` or `--query`, or read the diff from a local fetch.
+- **Concurrent edits:** read again and merge. Never overwrite newer content with an older snapshot.
+

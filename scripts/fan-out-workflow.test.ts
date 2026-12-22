@@ -1,7 +1,7 @@
 /**
- * Tests for the example workflow script in the fan-out workflow reference.
+ * Tests for the workflow script that runs a fan-out round.
  *
- * Each test runs the script as it stands in the Markdown file, against stand-ins for the
+ * Each test runs the script as it ships, against stand-ins for the
  * functions a workflow host provides. The stand-in for pipeline() follows what Claude Code
  * 2.1.353 does: the first stage gets the item twice, and a stage that throws or returns
  * null ends that item as null and skips its later stages.
@@ -9,16 +9,15 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
 
-const reference = resolve(
+const script = resolve(
   import.meta.dir,
   "..",
   "skills",
   "github-loop-engineering-skill",
-  "references",
-  "fan-out-workflow.md",
+  "assets",
+  "fan-out-round.js",
 );
-const markdown = await Bun.file(reference).text();
-const source = /^```js\n([\s\S]*?)^```$/m.exec(markdown)?.[1] ?? "";
+const source = await Bun.file(script).text();
 
 type Json = Record<string, unknown>;
 type Call = { prompt: string; opts: Json };
@@ -66,7 +65,7 @@ const report = (overrides: Json = {}): Json => ({
   criteria: [{ criterion: "Lists are sorted", met: true, evidence: "bun test sort" }],
   ...overrides,
 });
-const checked = (result: string): Json => ({ head: "abc1234", criteria: [{ criterion: "Lists are sorted", result, shownBy: "sort.ts:3" }] });
+const checked = (result: string): Json => ({ head: "abc1234", criteria: [{ criterion: "Lists are sorted", result, shownBy: "sort.ts:3" }], weakEvidence: [], beyondScope: [] });
 const leaf = (overrides: Json = {}): Json => ({ issue: 41, start: "base000", mailbox: "/run/mailbox-41.md", risky: false, claims: [], ...overrides });
 const round = (leaves: Json[], overrides: Json = {}): Json => ({ repo: "owner/repo", brief: "/run/brief.md", check: { model: "small" }, leaves, ...overrides });
 const phaseOf = (call: Call): unknown => call.opts.phase;
@@ -79,7 +78,7 @@ function replies(byPhase: Record<string, unknown>): Reply {
   };
 }
 
-test("the reference holds one script that starts with a literal meta", () => {
+test("the script starts with a literal meta", () => {
   expect(source.startsWith("export const meta = {")).toBe(true);
   const literal = /^export const meta = (\{[\s\S]*?^\})$/m.exec(source)?.[1] ?? "";
   // Evaluated with no scope: a variable, a call or an interpolation in it would throw.
@@ -184,6 +183,33 @@ test("a leaf that did not report every criterion met gets no check and says so",
     expect(result[0]).toMatchObject({ issue: 41, report: unfinished, check: null, verification: null });
     expect(logs.some((line) => line.includes("#41") && line.includes("not checked"))).toBe(true);
   }
+});
+
+test("a mistake in the input stops the round before the first agent starts", async () => {
+  for (const [broken, reason] of [
+    [leaf({ mailbox: undefined }), "no mailbox"],
+    [leaf({ risky: true, claims: [] }), "no claims"],
+  ] as const) {
+    let started = 0;
+    const attempt = run(round([leaf({ issue: 40 }), broken]), () => {
+      started += 1;
+      return null;
+    });
+    expect(attempt).rejects.toThrow(reason);
+    await attempt.catch(() => {});
+    expect(started).toBe(0);
+  }
+});
+
+test("a check that found weak evidence doesn't read as a clean pass", async () => {
+  const { logs } = await run(round([leaf()]), replies({ Implement: report(), "Acceptance check": { ...checked("met"), weakEvidence: ["asserts nothing"] } }));
+  expect(logs.some((line) => line.includes("#41") && line.includes("1 remarks to judge"))).toBe(true);
+});
+
+test("a criterion that only the pull request's CI can prove doesn't keep the others from being checked", async () => {
+  const pending = report({ criteria: [{ criterion: "c", met: false, onlyPrCi: true, evidence: "none" }] });
+  const { calls } = await run(round([leaf()]), replies({ Implement: pending, "Acceptance check": checked("unclear") }));
+  expect(calls.map(phaseOf)).toEqual(["Implement", "Acceptance check"]);
 });
 
 test("only a risky leaf is attacked, in its own checkout of the head", async () => {
