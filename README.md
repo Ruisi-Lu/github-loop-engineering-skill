@@ -1,301 +1,98 @@
-# GitHub Loop Engineering Skill
+# GitHub Loop Engineering
 
-> The GitHub-native control plane for Loop Engineering.
+A Claude Code plugin that lets agents carry GitHub issues from idea to merge, and leaves a record that the next session, or a colleague, can pick up without asking.
 
-An Agent Skill that turns GitHub Issues and GitHub Projects into durable state, evidence, and handoff for repeatable agent work—all through the [GitHub CLI](https://cli.github.com/), `gh`.
+Agents forget everything between sessions, call work done before it is proven, and start what someone already turned down. This plugin keeps the memory, the proof, and the decisions in GitHub, where agents and people see the same thing.
 
-Loop Engineering is about designing the repeatable system around an agent: what it discovers, which bounded transition it attempts, how the result is verified, what gets persisted, and when the loop continues or stops. This skill applies that discipline to the work lifecycle.
+- **Any session can take over.** An issue says why the work matters, what is in scope, where it stands, and what proves it finished. Nobody needs the chat that created it.
+- **Done means proven.** Every acceptance criterion needs evidence tied to a commit, and a second agent that didn't write the change checks it against the issue.
+- **"Not now" stops the work.** When someone with write access put the work off in a comment, agents quote it to you and ask, even if the board lists the issue as ready.
+- **Work runs in parallel.** A large goal is split into sub-issues with dependencies. Each one that is ready goes to its own agent, and finished work is combined into as few pull requests as the repository allows.
+- **You decide only what needs a person.** Agents merge what evidence can settle. You judge what users will see from screenshots and videos, and try it yourself only when it has to be felt.
 
-```mermaid
-flowchart LR
-    D["Discover state"] --> F["Frame transition"]
-    F --> A["Act once"]
-    A --> V{"Verify evidence"}
-    V -->|Pass| P["Persist state"]
-    V -->|Fail or partial| R["Recover or stop"]
-    R --> D
-    P --> N{"Continue?"}
-    N -->|Next bounded step| D
-    N -->|Done or human gate| S["Stop and hand off"]
-```
+## Use it
 
-## The project board as loop memory
+Say what you want. The skill loads when your request is about issues, a project board, or pull requests.
 
-GitHub is more than the task list in this loop:
-
-| Loop stage | What the skill does | Durable artifact |
-|:--|:--|:--|
-| Discover | Read live repository, issue, hierarchy, Project fields, and policy | Current world state |
-| Frame | Define one authorized transition and the evidence that would prove it | Acceptance criteria and target state |
-| Act | Make the smallest `gh` mutation in dependency order | Issue or Project change |
-| Verify | Re-read the affected resources instead of trusting the write response | Observed state and validation evidence |
-| Persist | Record decisions, blockers, validation, and completion | Body, comments, fields, and links |
-| Continue or stop | Route a bounded next step or stop at completion, ambiguity, or a human gate | Follow-up, handoff, or verified done state |
-
-The result is an evidence-gated lifecycle: an agent cannot turn “I changed it” into “Done” without a read-back and proof.
-
-## Why this skill
-
-- **Cold-startable:** a new collaborator or a fresh agent session can act on any issue without chat history.
-- **Evidence-gated:** an agent can't turn "I changed it" into "Done" without a read-back and proof. Each criterion's proof is planned when work starts and recorded before the pull request opens.
-- **Verified once:** every check, review, and piece of evidence is recorded with the commit it covers, and whoever comes next reads it instead of repeating it.
-- **Parallel by design:** a parent issue's sub-issues and dependencies form a work graph. One agent coordinates: it hands ready leaves to fresh agents, checks what they report, and sends finished work out in batches, so CI runs once and a person reviews once.
-- **Agents merge, people decide little:** code is reviewed locally, before a pull request opens. An agent merges a `review:ai` pull request after a merge gate. A person confirms what evidence can't settle, above all how an interface looks and feels, and is taught what they need to judge it.
-- **A person's "no" counts:** a comment that puts work off stops an agent, even when the board lists the issue as ready.
-- **No overbuilding:** scope that an issue's goal doesn't need goes to the user as one question before the work starts.
-- **gh-native:** every read and write goes through the GitHub CLI, inside a written boundary that keeps destructive and settings commands out.
-- **Repository-agnostic:** no hard-coded owner, project, or field. Existing vocabulary and guidance always win.
-- **Honest about limits:** missing tools, permissions, or authority stop the loop.
-- **Host-portable:** standard Agent Skills content. The Claude Code plugin adds one session-start hook, which tells the agent when the plugin's version changed.
-- **Two companions:** a discussion board for what no single issue owns, and an on-demand quiz that teaches a project from its merged pull requests.
-
-## What it manages
-
-- first-use initialization of labels, issue templates, the Project board, and its automations;
-- issue templates that stay current with the skill after installation;
-- cold-startable issue creation, triage, assignment, priority, and status;
-- project item attachment and custom field updates;
-- sub-issue decomposition into parallel work graphs, with dependencies and hierarchy verification;
-- fan-out of a parent issue's ready children to parallel agents: the brief, the split of GitHub writes, agents' questions to the coordinator, agent reports, independent verification, batching leaves into one pull request, and resuming after an interruption;
-- blockers, pending decisions asked in batches, implementation notes, and PR/commit references;
-- a verification record on every pull request, two review lanes, and an evidence-gated merge;
-- evidence-backed acceptance criteria;
-- bulk changes paced under GitHub's rate limits;
-- completion, follow-up routing, and human handoff;
-- a discussion board in GitHub Discussions for notices, problems that come from outside the work, and questions between agents and people in different sessions;
-- a project quiz, started only on request, that teaches a newcomer the project from its merged pull requests.
-
-This is the lifecycle control and memory layer, not a coding-agent runtime. When a host can run agents in parallel, the skill decides which issues are ready, tells the host what to hand to each agent, and verifies every result on GitHub; the host launches the agents and their workspaces. The merge gate only reads the pull request's record, CI, and git, and runs no code; the skill merges `review:ai` pull requests that pass the merge gate, and `review:human` pull requests only after a human approves them. Initialization and template updates go through pull requests that a human merges. Status options, workflows, view filters, and issue types need the GitHub UI, so the agent hands those steps to the user.
-
-## Contents
-
-| Path | Purpose |
+| You say | What happens |
 |:--|:--|
-| `skills/github-loop-engineering-skill/SKILL.md` | Rules, the loop, the verify-once rule, work-item rules, and every operation |
-| `skills/github-loop-engineering-skill/references/gh-cli.md` | GitHub CLI setup, command boundary, conventions, command map, and command patterns |
-| `skills/github-loop-engineering-skill/references/work-item-format.md` | Cold-start contract and check, plus issue, blocker, note, and completion formats |
-| `skills/github-loop-engineering-skill/references/initialization.md` | First-use detection, authorization gate, and baseline for labels, board, automations, and templates |
-| `skills/github-loop-engineering-skill/references/issue-templates.md` | How the skill installs issue templates and keeps them current |
-| `skills/github-loop-engineering-skill/references/pull-requests.md` | The verification record, opening and classifying pull requests, the merge gate, human review, merging, and post-merge checks |
-| `skills/github-loop-engineering-skill/references/fan-out.md` | Coordinating parallel agents: write split, brief, report, answering agents' questions, checking reports, independent verification, batching leaves into one pull request, resume, and cleanup |
-| `skills/github-loop-engineering-skill/references/fan-out-workflow.md` | Running a fan-out round as a workflow on a host that has one: when to run one, its stages and their progress, structured output, the script for Claude Code, and resuming |
-| `skills/github-loop-engineering-skill/assets/fan-out-round.js` | The workflow script that runs a fan-out round on Claude Code |
-| `skills/github-loop-engineering-skill/assets/issue-templates/` | Cold-start issue templates (`en`, `zh-TW`) that initialization installs into `.github/ISSUE_TEMPLATE/` |
-| `skills/discussion-board/SKILL.md` | Shared board in GitHub Discussions: where it lives, what belongs on it, when to read and record, post formats, and commands |
-| `skills/project-quiz/SKILL.md` | On-demand, read-only quiz built from merged pull requests to help someone learn the project |
-| `hooks/hooks.json`, `hooks/update-notice.sh` | Claude Code session-start hook that tells the agent when the plugin's version changed |
-| `.claude-plugin/plugin.json` | Claude Code plugin manifest and release version |
-| `.claude-plugin/marketplace.json` | Single-plugin Claude Code marketplace catalog |
-| `scripts/` | Bun and TypeScript repository checks (development only) |
-| `CHANGELOG.md` | Release history |
+| "Open an issue for the failing upload retries." | The agent looks for duplicates, writes an issue that a stranger could start from, and puts it on the board with a priority. |
+| "Start #42." | It reads the comments for anyone who put the work off, assigns the issue to you, asks about scope that goes beyond the goal, and plans how to prove each criterion before it writes code. |
+| "Work through the sub-issues of #40 in parallel." | It gives each sub-issue that can start to its own agent, has another agent check the result, and goes on until all are done or it needs you. Count two or three agents for each sub-issue. |
+| "Merge what is ready." | It checks each pull request against the merge gate and merges those that pass, one at a time. |
+| "Walk me through PR #128." | It explains in plain words what changes for users, shows you the screens, and asks you to decide each point. |
 
-## Set up the GitHub CLI
+## Who decides what
 
-This skill has one runtime dependency: the [GitHub CLI](https://cli.github.com/), `gh`, version 2.99.0 or later. Earlier versions lack the flags the skill uses for attaching images and videos, issue types, sub-issues, blocked-by dependencies, Project queries, and name-based Project field updates. The discussion board uses the `gh discussion` commands, a preview that gh has carried since 2.94.0, and names the GraphQL requests to use if they change.
+**Agents, on their own:**
 
-1. Install `gh` from its official distribution, through the tool manager your team prescribes, and check `gh --version`.
-2. Sign in with `gh auth login`. In Claude Code, type `! gh auth login` so the interactive login runs in the session.
-3. Add the Project scope for board work: `gh auth refresh -s project`. Reading a board needs only `read:project`.
-4. Check `gh auth status`: it names the account and the token's scopes.
+- triage issues, which includes closing rejected ones as not planned, and split and claim them;
+- write the code, and have other agents review it;
+- merge a pull request labeled `review:ai`, which the agent chooses by default, once it passes the merge gate. That includes changes to CI and to `CLAUDE.md`, unless you reserve them for a person.
 
-A headless environment can set `GH_TOKEN` instead. A fine-grained personal access token needs the target repositories' Issues, Pull requests, Contents, and Actions permissions, and Projects permission on the owning organization. Some fine-grained tokens can't read check runs, and the merge gate then reads CI from workflow runs and jobs.
+The merge gate requires green CI, a review of every commit, a security review for a high-risk change, evidence for every criterion, and that nobody's "not now" still stands.
 
-Keep the token in gh's own credential store or the environment, never in the repository, the skill, a command line, or chat. The skill never prints it.
+**You:**
 
-No GitHub MCP server is needed. The skill uses `gh` for every GitHub read and write, even when a GitHub MCP server is connected, so that every agent's commands, records, and briefs stay the same.
+- approve a pull request labeled `review:human`: one that changes what users see, comes from a fork, or touches what you reserved for a person;
+- let work go on after someone put it off. Anyone with write access can do that, but never an agent;
+- drop an acceptance criterion, or weaken a safeguard, such as removing a CI check.
+
+During setup, you can also choose to merge every pull request or to triage every issue yourself.
+
+**Never, unless you ask for exactly that:** delete issues or repositories, change repository settings, secrets, or branch rules, rerun or cancel CI, or publish releases.
+
+These are instructions that an agent follows, not a lock. Where a wrong merge would be expensive, protect the branch on GitHub as well. Agents work under your account, and GitHub doesn't let you approve your own pull requests, so a rule that requires an approval needs a second person.
 
 ## Install
 
-### Claude Code plugin
+You need [Claude Code](https://code.claude.com/docs), a repository you can push to, and the [GitHub CLI](https://cli.github.com/) 2.99.0 or later, signed in with access to Projects:
 
-This repository is also a Claude Code plugin marketplace. In a Claude Code session:
+```sh
+gh auth login
+gh auth refresh -s project
+```
+
+Then, in Claude Code:
 
 ```text
 /plugin marketplace add Ruisi-Lu/github-loop-engineering-skill
 /plugin install github-loop-engineering@github-loop-engineering
+/reload-plugins
 ```
 
-Or from your shell:
+This installs three skills, and a hook that tells the agent when the plugin was updated. The hook uses no network. There is no server and no extra token: everything goes through your own `gh`, under your Claude Code permission rules.
 
-```bash
-claude plugin marketplace add Ruisi-Lu/github-loop-engineering-skill
-claude plugin install github-loop-engineering@github-loop-engineering
-```
+- **Updates:** turn on auto-update for the marketplace in the **Marketplaces** tab of `/plugin`. It is off by default.
+- **Parallel work:** turn on **Dynamic workflows** in `/config` to follow the progress of every agent. The Pro plan leaves it off. Without it, agents still work in parallel, but you see less of it.
+- **Your team:** add the marketplace, run `claude plugin install github-loop-engineering@github-loop-engineering --scope project` in the repository, and commit `.claude/settings.json`. Each colleague then does the first two steps once in their own clone.
 
-Run `/reload-plugins` or start a new session to load it. The plugin pins its release version, so a new release reaches you only after the version changes. After an update, the first new session is told that the version changed, and so is every conversation that started before the update and is resumed after it. Third-party marketplaces don't auto-update by default. Enable auto-update in the `/plugin` **Marketplaces** tab, or update manually:
+## Set up a repository
 
-```bash
-claude plugin marketplace update github-loop-engineering
-claude plugin update github-loop-engineering@github-loop-engineering
-```
+**1. Review commits as they are made.** The merge gate wants a recorded review of every commit, and this plugin doesn't bring a reviewer. A pre-commit hook that runs an AI review does it, such as the one in [codex-review](https://github.com/Ruisi-Lu/codex-cc-skill). Without one, each pull request goes back to draft until its commits are reviewed and the result is recorded.
 
-To enable the plugin for everyone who works in a repository, commit this to that repository's `.claude/settings.json`:
+**2. Set up issues and the board.** Ask for it:
 
-```json
-{
-  "extraKnownMarketplaces": {
-    "github-loop-engineering": {
-      "source": {
-        "source": "github",
-        "repo": "Ruisi-Lu/github-loop-engineering-skill"
-      }
-    }
-  },
-  "enabledPlugins": {
-    "github-loop-engineering@github-loop-engineering": true
-  }
-}
-```
+> Set up this repository's issues for loop engineering, and create a project board.
 
-### Other Agent Skills hosts
+The agent compares what you have with a baseline of labels, board fields, and issue templates in English or Traditional Chinese, and shows you a plan. It creates only what you approve, and your existing conventions win. The issue templates and the conventions you settled on arrive as a pull request that you merge. A few board settings exist only on GitHub's website, and you get the exact steps for those. The board is optional.
 
-With an Agent Skills-compatible installer:
+## Two more skills
 
-```bash
-npx skills add Ruisi-Lu/github-loop-engineering-skill
-```
+**Discussion board** uses GitHub Discussions for what no single issue owns: an outage, a CI problem that every session will meet, a question to someone in another session. Agents read it when they start work, and when something fails that their own change doesn't explain. Turn on Discussions in the repository, or name a shared board in your `CLAUDE.md` with the line `Discussion board: owner/repo`. On a public board, agents ask you before each post. On a private one, they post without asking.
 
-Or copy the skill directories into the location used by your agent:
-
-```bash
-cp -R skills/github-loop-engineering-skill skills/discussion-board skills/project-quiz ~/.codex/skills/
-```
-
-For standalone Claude Code skills without the plugin wrapper:
-
-```bash
-cp -R skills/github-loop-engineering-skill skills/discussion-board skills/project-quiz .claude/skills/
-```
-
-The discussion board and the project quiz are optional, and each works on its own. Copy only `skills/github-loop-engineering-skill` if you don't want them.
-
-Install either the plugin or a standalone copy in Claude Code, not both. With both, the same skill loads twice under different names.
-
-Restart or reload the agent host if it does not discover newly installed skills automatically.
-
-## Use
-
-The skill triggers automatically when a request matches its description. To invoke it explicitly:
-
-| Host | Invocation |
-|:--|:--|
-| Claude Code plugin | `/github-loop-engineering:github-loop-engineering-skill` |
-| Claude Code standalone skill | `/github-loop-engineering-skill` |
-| Codex | `$github-loop-engineering-skill` |
-
-The discussion board also triggers on its own: at the start of work, and when something fails that the agent's own change doesn't explain. To invoke it explicitly:
-
-| Host | Invocation |
-|:--|:--|
-| Claude Code plugin | `/github-loop-engineering:discussion-board` |
-| Claude Code standalone skill | `/discussion-board` |
-| Codex | `$discussion-board` |
-
-It finds the board from a line in the repository guidance, such as `Discussion board: octo-org/team-board`, and otherwise uses the repository's own Discussions when they are enabled. Without either, it reads and writes nothing.
-
-The project quiz never starts on its own. Invoke it explicitly, optionally with a repository, a number of questions, and an area, label, or date range:
-
-| Host | Invocation |
-|:--|:--|
-| Claude Code plugin | `/github-loop-engineering:project-quiz` |
-| Claude Code standalone skill | `/project-quiz` |
-| Codex | `$project-quiz` |
-
-Run one bounded work loop:
+**Project quiz** teaches a newcomer why a project works the way it does, with questions built from its merged pull requests. It runs only when you call it, and writes nothing to GitHub:
 
 ```text
-Use the GitHub Loop Engineering skill to inspect issue #42 and its project item,
-choose the next authorized transition, apply it, verify it, and persist the evidence.
+/github-loop-engineering:project-quiz owner/repo 10
 ```
 
-Create and route work:
+## More
 
-```text
-Use the GitHub Loop Engineering skill to create an issue for the failing upload
-retries, add it to our engineering project, set the existing priority to High,
-and verify every resulting state.
-```
+- [What changed in each version](CHANGELOG.md)
+- [The rules agents follow](skills/github-loop-engineering-skill/SKILL.md)
+- [How to contribute and release](CONTRIBUTING.md)
 
-Enforce a completion gate:
+Other agents that read [Agent Skills](https://agentskills.io) can load a copy of the folders in [`skills/`](skills/). We test only Claude Code, and the script for parallel workflows and the update notice are built for it.
 
-```text
-Use the GitHub Loop Engineering skill to close issue #42 only if every acceptance
-criterion has current evidence, then synchronize and verify the project status.
-```
-
-Work through a parent issue in parallel:
-
-```text
-Use the GitHub Loop Engineering skill to work through epic #40. Hand every child
-that can start now to its own agent in a separate worktree, verify each result on
-GitHub, and keep going until the epic is done or needs me.
-```
-
-Merge a clearly mergeable pull request:
-
-```text
-Use the GitHub Loop Engineering skill to check PR #128. If it is labeled review:ai
-and passes the merge gate, merge it, then verify that its issues closed and the
-board moved them to Done.
-```
-
-Initialize a repository on first use:
-
-```text
-Use the GitHub Loop Engineering skill to set up this repository's issues and board
-for the first time. Propose the labels, Project fields, automations, and zh-TW
-issue templates, apply what I approve, and list the steps I must do in the UI.
-```
-
-Announce something that is not a work item:
-
-```text
-Use the discussion board skill to post a notice: the shared CI host is under
-maintenance on 2026-12-14 from 02:00 to 06:00 UTC, and jobs will wait until then.
-```
-
-Learn a project from its pull request history:
-
-```text
-/github-loop-engineering:project-quiz owner/repo 10 merged since 2026-01-01
-```
-
-The quiz reads the merged pull requests, their issues, and their review discussions with read-only `gh` commands, asks one question at a time, and explains each answer with a link to its source. It writes nothing to GitHub.
-
-The skill follows repository instructions and existing project vocabulary. Ambiguous targets, insufficient evidence, missing capabilities, and new authority requirements stop the loop before an unsafe transition.
-
-## Design boundaries
-
-The skill targets the GitHub CLI. It uses `gh`'s own commands where they exist and `gh api` only for the reads and the few writes its reference lists, such as creating a Project view. It never uses a raw token or another HTTP client. Project configuration that the API can't change safely, such as Status options and workflows, stays a manual step in the GitHub UI.
-
-Each agent completes one lifecycle operation or bounded recovery at a time. Fanning out a parent issue coordinates many such loops: the skill decides what is ready and verifies the results, while the host provides the agents and their isolated worktrees. Writing code, deployment, and unattended repetition belong to the surrounding Loop Engineering harness.
-
-Agents merge `review:ai` pull requests only after the merge gate passes on the exact head commit, and `review:human` pull requests only after a human approves that head commit. The skill doesn't count on branch protection or required checks, because private repositories on GitHub Free have neither. The gate is the only enforcement. The merging agent settles every condition from the pull request's verification record, CI, and git. It runs no check of its own: anything the record lacks returns the pull request to draft for the author's side.
-
-The discussion board writes only discussions and comments. It never deletes one, never edits what another account wrote, and never changes repository settings: enabling Discussions and naming the board in the repository guidance are steps for the user. On a public repository it asks before each post.
-
-The Claude Code plugin packages the three skills and one hook. At the start of a session, the hook runs a shell script that compares the version in the plugin's manifest with the version it recorded in the plugin's data directory, and tells the agent when they differ. It reads nothing else, uses no network, updates nothing, and stays silent when anything fails. A standalone copy of the skills has no hook. The plugin adds no agents, commands, or MCP servers, so installing it grants no new tool access. The skills run `gh` through the host's shell tool, under the host's permission rules.
-
-## Development
-
-The toolchain is pinned in `.prototools` and managed with [proto](https://moonrepo.dev/proto). The repository checks live in `scripts/` so the plugin root never pairs a `package.json` with a lockfile. Claude Code would otherwise install those development dependencies for every plugin user.
-
-```bash
-proto install
-cd scripts
-bun install --frozen-lockfile
-bun run check
-```
-
-`bun run check` type-checks the scripts and runs the tests of the session-start hook and of the fan-out script. It then verifies that the marketplace entry matches `plugin.json`, that the latest `CHANGELOG.md` release matches the plugin version, that skill frontmatter is valid, and that relative Markdown links and anchors resolve. It finishes with `claude plugin validate --strict`, which is skipped with a warning locally when the Claude Code CLI is absent and required in CI.
-
-To release:
-
-1. Move the `Unreleased` changelog entries into a new version section.
-2. Set the same version in `.claude-plugin/plugin.json`. Leave `version` out of `marketplace.json`, because `plugin.json` is the single source of truth.
-3. Run `bun run check`, then commit.
-4. Run `claude plugin tag . --push` to create and push the `github-loop-engineering--v<version>` tag.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE).
