@@ -51,7 +51,7 @@ A reference you read hours ago may no longer be in your context. A long session 
 8. **Preserve what exists.** Keep repository conventions and existing content unless the user explicitly asks to change them. Repository guidance wins over every default in this skill.
 9. **Brief delegated agents.** A delegated agent doesn't inherit this skill. Put the rules in its prompt: GitHub access through gh only and inside the command boundary, the exact commands and inputs, `-R owner/repo` on every command, bodies through `--body-file`, which writes it may make itself, never writing content it hasn't read, and when to stop and report.
 10. **Never merge on your own judgment.** Merge a `review:ai` pull request only when it passes the [merge gate](references/pull-requests.md#merge-gate) on its current head commit. Merge a `review:human` pull request only after a human approved its current head commit for merging and the gate's other conditions hold, as described in [Human review](references/pull-requests.md#human-review).
-11. **Public means published.** In a public repository, every issue, comment, pull request, commit, and CI log is published the moment it is written, and edit history keeps what a later edit removes. Never write secrets, internal hostnames or addresses, customer names, or personal data there. Read what a delegated agent prepared before it goes out.
+11. **Public means published.** In a public repository, every issue, comment, attached image or video, pull request, commit, and CI log is published the moment it is written, and edit history keeps what a later edit removes. Never write secrets, internal hostnames or addresses, customer names, or personal data there. Read what a delegated agent prepared, and look at each image and video, before it goes out.
 12. **A person's "no" stands until a person lifts it.** A comment that says not to do the work, or not now, outranks the issue's Status, its priority, and a request made without knowing about it. See [Check that the work is still wanted](#check-that-the-work-is-still-wanted).
 
 ## The loop
@@ -137,7 +137,7 @@ When the repository mirrors priority in labels, read the full current label set,
 
 ### Acceptance criteria
 
-Write observable, testable checkbox items. Include commands, user-visible behavior, or concrete artifacts where appropriate. Mark an item complete only when evidence supports it, and record that evidence in an issue comment or in a test report in the repository's docs. Do not close an issue with incomplete criteria unless the user deliberately descopes them and the issue records that decision.
+Write observable, testable checkbox items. Include commands, user-visible behavior, or concrete artifacts where appropriate. Mark an item complete only when evidence supports it, and record that evidence in an issue comment or in a test report in the repository's docs. Show a visible result with a [screenshot, or a flow with a video](references/gh-cli.md#attach-images-and-videos). Do not close an issue with incomplete criteria unless the user deliberately descopes them and the issue records that decision.
 
 A short answer that skips a criterion, such as "don't test that", can mean "not now", for example because the hardware or access doesn't exist yet, rather than "never". Record the criterion as pending, with the reason and the condition for doing it, unless the user says to drop it. When the answer could mean either, ask in one line.
 
@@ -246,7 +246,7 @@ When unblocking, remove only the resolved blocker entry and the blocked label, r
 
 ### Add implementation notes and links
 
-Use `gh issue comment` with `--body-file` for decisions, gotchas, partial progress, validation results, and commit references. Keep comments concise and append-only.
+Use `gh issue comment` with `--body-file` for decisions, gotchas, partial progress, validation results, and commit references. Keep comments concise and append-only. An image helps wherever it explains a problem, a design, or a result faster than text, in an issue as well as in a comment.
 
 For pull requests, use an auto-closing keyword such as `Closes owner/repo#N` only when the merge should close the issue. Otherwise use a non-closing issue reference. Re-read the issue or pull request after changing linkage-sensitive text.
 

@@ -59,7 +59,7 @@ Ask for a short report in this shape, so you can check it item by item. On a hos
 - Review lane: review:ai or review:human, and why
 - Commits: each commit and its pre-commit review outcome (passed the first time, or what it blocked and how that was fixed)
 - Checks: each command, where it ran, the commit it ran on, and its result
-- Acceptance criteria: each criterion with its evidence (command and result, or test report path), or "not met" and why
+- Acceptance criteria: each criterion with its evidence (command and result, or the path of a test report, screenshot, or video), or "not met" and why
 - Docs changed: paths
 - Follow-up proposals: one line each
 - Questions: none, or each question still open, what the agent checked, and the options it sees. You decide which ones go to the user

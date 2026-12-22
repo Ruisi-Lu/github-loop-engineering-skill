@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+A person who confirms an interface change had to open the running screen, because the skill accepted no screenshot in its place. gh can now upload images and videos, so most changes can be judged where they are described.
+
+### Added
+
+- Images and videos in issues, pull requests, and comments (`references/gh-cli.md#attach-images-and-videos`). A visible result is shown with a screenshot and a flow with a video, and an image can explain a problem or a design anywhere. The text still says what the picture shows, and each one is looked at before it goes out, because in a public repository anyone can open it.
+
+### Changed
+
+- A reviewer confirms an interface change from attached screenshots, and a flow from a video (`references/pull-requests.md#human-review`). The running screen is opened only for an interaction they have to try to judge, such as dragging or a gesture. A person still approves the pull request, which stays `review:human`.
+- gh 2.99.0 or later is required, up from 2.97.0, for `--attach` (`references/gh-cli.md#set-up-gh`).
+
 ## [7.0.0] - 2026-12-23
 
 This is a major version, because agents work differently after the update. They stop at a comment that puts the work off, the skills state principles and limits where they used to give steps, and a fan-out round runs a script that ships with the skill and needs a mailbox for each leaf.

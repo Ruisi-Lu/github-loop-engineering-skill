@@ -1,6 +1,6 @@
 # GitHub CLI reference
 
-Use this reference with the GitHub CLI, `gh`. It was written against gh 2.97.0. Flags and JSON fields change between releases, so when a command or flag here is unclear or rejected, run `gh <command> <subcommand> --help` on the installed version. Its help wins over these examples.
+Use this reference with the GitHub CLI, `gh`, version 2.99.0 or later. Flags and JSON fields change between releases, so when a command or flag here is unclear or rejected, run `gh <command> <subcommand> --help` on the installed version. Its help wins over these examples.
 
 ## Contents
 
@@ -8,6 +8,7 @@ Use this reference with the GitHub CLI, `gh`. It was written against gh 2.97.0. 
 - [Command boundary](#command-boundary)
 - [Conventions](#conventions)
 - [Canonical operations](#canonical-operations)
+- [Attach images and videos](#attach-images-and-videos)
 - [Command patterns](#command-patterns)
 - [What gh can't do](#what-gh-cant-do)
 
@@ -20,7 +21,7 @@ gh --version
 gh auth status
 ```
 
-1. **Version.** gh 2.97.0 or later. Older versions lack flags this skill relies on, such as `--blocked-by`, `--parent`, and `--type` on `gh issue`, `--query` on `gh project item-list`, and `--field` with `--value` on `gh project item-edit`. When gh is missing or older, ask the user to install or upgrade it from the official distribution, through the tool manager the repository or organization prescribes. Get the host's approval before downloading software.
+1. **Version.** gh 2.99.0 or later is required. Older versions lack flags this skill relies on, such as `--attach` on `gh issue` and `gh pr`, `--blocked-by`, `--parent`, and `--type` on `gh issue`, and `--query` on `gh project item-list`. When gh is missing or older, ask the user to install or upgrade it from the official distribution, through the tool manager the repository or organization prescribes. Get the host's approval before downloading software.
 2. **Authentication.** `gh auth status` names the account and the token's scopes. When it reports no login, the user runs `gh auth login` themselves, because it is interactive: in Claude Code, suggest `! gh auth login`. A headless environment can set `GH_TOKEN` instead.
 3. **Scopes.** Issue and pull request work needs `repo` for a private repository, or `public_repo` for a public one. Project reads need `read:project`, and project writes need `project`: `gh auth refresh -s project` adds it, and the user runs it, because it opens a browser. A fine-grained personal access token needs the matching repository permissions, Projects permission on the owning organization, and Actions read to read CI.
 4. **Smoke test.** Read the authenticated login, one issue, and the selected Project before the first write:
@@ -75,6 +76,8 @@ Never run these unless the user asks for exactly that operation: `gh repo delete
 | Add or remove labels | `gh issue edit N --add-label ... --remove-label ...` |
 | Assign or unassign | `gh issue edit N --add-assignee @me` or `--remove-assignee login` |
 | Add a timeline note | `gh issue comment N --body-file ...` |
+| Attach an image or video | `--attach ./screen.png` on `gh issue create`, `edit`, and `comment`, and on `gh pr create`, `edit`, and `comment`, as in [Attach images and videos](#attach-images-and-videos) |
+| Look at an attachment | `gh api <attachment URL> > "$TMP/screen.png"`, then open the file |
 | Close an issue | `gh issue close N --reason completed`, `--reason "not planned"`, or `--duplicate-of M` |
 | Reopen an issue | `gh issue reopen N` |
 | List issue types | `gh api graphql -f query='query($o:String!,$r:String!){repository(owner:$o,name:$r){issueTypes(first:50){nodes{name description}}}}' -f o=OWNER -f r=REPO` |
@@ -114,6 +117,20 @@ Inside a checkout of the target repository, `gh api` fills in `{owner}` and `{re
 Some reads return more than a host accepts in one result, such as the files or the diff of a large pull request, or a parent's sub-issues with full bodies. Request only the fields you compare, filter with `--jq`, use a Project query with `parent-issue:`, or read the diff from a local fetch of the pull request's head.
 
 Create a Project only when the user explicitly asks for one. Use views, fields, and status updates only when the user or repository policy asks for them: they are project configuration or reporting, not ordinary work-item transitions.
+
+## Attach images and videos
+
+`--attach` uploads a local image or video, and needs push access to the repository. In the body file, write `![what it shows](./screen.png)` where it belongs, and pass the same file:
+
+```sh
+gh issue comment 12 -R octo-org/widgets --body-file "$TMP/comment.md" --attach "$TMP/screen.png"
+```
+
+gh replaces the path with the uploaded URL. A path in the body is relative to the body file, and a file the body doesn't name goes to the end. A video plays inline when its reference, `![](./flow.mp4)`, is a paragraph of its own. An image can hold 10 MB, and so can a video on a free plan.
+
+- Say in the text what the picture shows and which commit it comes from. A search, and a reader who gets only the text, must not miss the point.
+- Look at each picture and video before you attach it. In a public repository, anyone can open it without signing in.
+- gh can create the issue or comment although an upload failed. Read it back.
 
 ## Command patterns
 

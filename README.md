@@ -91,7 +91,7 @@ This is the lifecycle control and memory layer, not a coding-agent runtime. When
 
 ## Set up the GitHub CLI
 
-This skill has one runtime dependency: the [GitHub CLI](https://cli.github.com/), `gh`, version 2.97.0 or later. Earlier versions lack the flags the skill uses for issue types, sub-issues, blocked-by dependencies, Project queries, and name-based Project field updates. The discussion board uses the `gh discussion` commands, a preview that gh has carried since 2.94.0, and names the GraphQL requests to use if they change.
+This skill has one runtime dependency: the [GitHub CLI](https://cli.github.com/), `gh`, version 2.99.0 or later. Earlier versions lack the flags the skill uses for attaching images and videos, issue types, sub-issues, blocked-by dependencies, Project queries, and name-based Project field updates. The discussion board uses the `gh discussion` commands, a preview that gh has carried since 2.94.0, and names the GraphQL requests to use if they change.
 
 1. Install `gh` from its official distribution, through the tool manager your team prescribes, and check `gh --version`.
 2. Sign in with `gh auth login`. In Claude Code, type `! gh auth login` so the interactive login runs in the session.
