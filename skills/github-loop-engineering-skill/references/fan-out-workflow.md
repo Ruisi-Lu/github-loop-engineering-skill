@@ -5,6 +5,8 @@ Use this reference when you coordinate a [fan-out](fan-out.md) on a host that ca
 ## Contents
 
 - [When to run one](#when-to-run-one)
+- [Check that workflows are on](#check-that-workflows-are-on)
+- [Known problem: a workflow's agent takes no messages](#known-problem-a-workflows-agent-takes-no-messages)
 - [What the script does and what stays with you](#what-the-script-does-and-what-stays-with-you)
 - [Stages and progress](#stages-and-progress)
 - [Structured output](#structured-output)
@@ -14,9 +16,9 @@ Use this reference when you coordinate a [fan-out](fan-out.md) on a host that ca
 
 ## When to run one
 
-A round is the set of leaves you hand out at one time: the ready set you claimed, or what a merge unblocked later. Hand out a round of two or more leaves through a workflow. A single leaf goes to one agent by ordinary delegation, and so does every round on a host without workflows. The steps are the same either way.
+A round is the set of leaves you hand out at one time: the ready set you claimed, or what a merge unblocked later. Hand out a round of two or more leaves through a workflow. A single leaf goes to one agent by ordinary delegation, and so does every round on a host without workflows. When they are only [turned off](#check-that-workflows-are-on), have them turned on first. The steps are the same either way.
 
-Keep a leaf that you expect to stop on its way out of the workflow, and give it to one agent by ordinary delegation: a leaf that waits for a person's answer, for example, or for a shared build machine that is full. An agent you started that way can be resumed with a message and keeps what it learned. A workflow's agent ends with its stage. On Claude Code 2.1.353, it can't be reached with a message once the workflow returned, so its leaf continues with a new agent that knows only what the first one wrote down.
+Keep a leaf that you expect to stop on its way out of the workflow, and give it to one agent by ordinary delegation: a leaf that waits for a person's answer, for example, or for a shared build machine that is full. An agent you started that way can be resumed with a message and keeps what it learned. A workflow's agent ends with its stage and [can't be resumed](#known-problem-a-workflows-agent-takes-no-messages), so its leaf continues with a new agent that knows only what the first one wrote down.
 
 A workflow gives the round four things:
 
@@ -25,7 +27,16 @@ A workflow gives the round four things:
 - The acceptance check and the verifier start when their leaf reports, without waiting for you or for the other leaves. Each gets exactly the fields the script passes on, so the implementing agent's reasoning can't reach them.
 - A run that was interrupted is resumed, and the agents that had finished don't run again.
 
-Follow the host's rules on when a workflow may start and how large it may be. Count the round's agents before you start it: one for each leaf, one acceptance check for each leaf, and one verifier for each risky leaf. Split a round that is over the host's size limit into several, by Priority. When the host starts a workflow only on the user's request and you don't have one, ask once and name the number of agents, or hand the round out by ordinary delegation.
+Follow the host's rules on when a workflow may start and how large it may be. Count the round's agents before you start it: one for each leaf, one acceptance check for each leaf, and one verifier for each risky leaf. Split a round that is over the host's size limit into several, by Priority. When the host starts a workflow only on the user's request and you don't have one, ask once and name the number of agents.
+## Check that workflows are on
+
+Workflows can be turned off on one person's machine, and the only sign is that the tool is missing. When it is, don't fall back to ordinary delegation silently. Find out why, and ask the user to turn workflows on, or turn them on in the user's own settings once they agree. On Claude Code the setting is **Dynamic workflows** in `/config`, and a Pro plan leaves it off by default. Use ordinary delegation when the user declines or workflows can't be turned on, and say so in your report.
+
+## Known problem: a workflow's agent takes no messages
+
+On Claude Code, a workflow's agent can message you while it runs, but a message to it is refused, both while it runs ("is still running in a workflow and takes no messages") and after it ended ("No transcript found for agent ID"). We treat this as a defect of the host and track it in <https://github.com/Ruisi-Lu/github-loop-engineering-skill/issues/1>. Last seen on 2.1.356, on 2026-12-23.
+
+Until it is fixed, give each leaf a mailbox, a file outside the repository that you write to and the agent reads. On a later version, message a running agent first. When that works, use messages instead, and propose removing this section and the mailbox from the skill.
 
 ## What the script does and what stays with you
 
@@ -35,7 +46,7 @@ Before the round, you do what [Fan out from a parent issue](../SKILL.md#fan-out-
 
 After the round, everything in [Review before anything goes out](fan-out.md#review-before-anything-goes-out) except starting the acceptance check stays with you: reading each diff, the review lane, the record of each commit's pre-commit review, the verification record, the batches, every push, and every merge. No stage pushes, opens a pull request, or merges, and the [write split](fan-out.md#who-writes-what) holds for every agent the script starts.
 
-An agent in a workflow can't ask you while it runs. The brief tells it to commit a checkpoint, stop, and return its question in the report, as [Answer the agents' questions](fan-out.md#answer-the-agents-questions) describes for a host without messages. You answer after the workflow returns.
+An agent in a workflow can ask you while it runs, and you answer in its [mailbox](#known-problem-a-workflows-agent-takes-no-messages). When the answer will take long, such as one only the user can give, say so there. The agent then commits a checkpoint, stops, and returns the question in its report.
 
 An agent that stops before its leaf is done takes its conversation with it, and a long one can hold hours of work: what it tried, what failed, and what each pre-commit review asked for. The report's fields are too short for that. So the brief tells every agent to write handoff notes before it stops for any reason but done, in a file where the brief puts scratch files: what it learned, what it tried and how that went, and the next step it would take. The report names the file.
 
@@ -68,7 +79,7 @@ Structured output is still a claim. A report that says a check passed is checked
 
 ## Example script
 
-This script is written for Claude Code's Workflow tool as of Claude Code 2.1.353. Its input is an object with the repository as `repo`, the path of the brief as `brief`, the acceptance check's agent as `check`, the verifier's as `verifier`, and one entry for each leaf in `leaves`: the issue number as `issue`, the start commit as `start`, whether it is `risky`, the `claims` a verifier attacks, and the leaf's agent.
+This script is written for Claude Code's Workflow tool as of Claude Code 2.1.353. Its input is an object with the repository as `repo`, the path of the brief as `brief`, the acceptance check's agent as `check`, the verifier's as `verifier`, and one entry for each leaf in `leaves`: the issue number as `issue`, the start commit as `start`, the path of its [mailbox](#known-problem-a-workflows-agent-takes-no-messages) as `mailbox`, whether it is `risky`, the `claims` a verifier attacks, and the leaf's agent.
 
 An agent is described by its `model`, its `effort`, and its `agentType`, a named agent type of the host. Name the agent type when repository or organization guidance sends this kind of work to one, and then leave out whatever the type sets for itself. What you leave out stays at the host's default. The acceptance check runs at low effort unless you name an agent type for it.
 
@@ -90,7 +101,7 @@ export const meta = {
 }
 
 // args: { repo, brief, check: { model, agentType }, verifier: { model, effort, agentType, readOnly },
-//         leaves: [{ issue, start, risky, claims, model, effort, agentType, workspace, branch, brief }] }
+//         leaves: [{ issue, start, mailbox, risky, claims, model, effort, agentType, workspace, branch, brief }] }
 const { repo, brief, check: checker = {}, verifier = {}, leaves } = args
 
 const text = { type: 'string' }
@@ -169,7 +180,8 @@ const implement = (leaf) =>
       'Implement issue ' + repo + '#' + leaf.issue + ', and only that issue, with the loop of the github-loop-engineering skill.',
       'Read the brief at ' + (leaf.brief || brief) + ' first. It holds the rules you do not inherit, and you follow it throughout.',
       place(leaf),
-      'You cannot ask the coordinator while you run. When the issue, the brief, and the repository do not answer a question, commit a checkpoint, stop, and return the status "question" with the question in the report.',
+      'When the issue, the brief, and the repository do not answer a question, send it to "main" with SendMessage, and go on with what it does not touch. The coordinator cannot message you, and answers in your mailbox, the file ' + leaf.mailbox + '. Read it while you wait and at each checkpoint, because it can also hold a correction you did not ask for.',
+      'When the mailbox tells you to stop, or no answer comes, commit a checkpoint, stop, and return the status "question" with the question in the report.',
       'Nobody can resume you after you stop. Before you stop for any reason but done, write handoff notes into a file where the brief puts scratch files: what you learned, what you tried and how it went, and your next step. "handoff" is that file\'s path.',
       'Return the report the brief describes. "workspace" is the absolute path of your workspace, and an item with nothing to report is an empty list or the word "none".',
     ].join('\n'),

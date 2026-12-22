@@ -10,7 +10,7 @@ Follow repository issue templates and language conventions first. Use this forma
 - **Every required section is present.** If a section truly does not apply, write `N/A` rather than omitting it, so a reader can tell that nothing is missing.
 - **Self-contained.** No references that only make sense inside a session or someone's head, such as "the bug from before" or "as discussed". Name the file, the issue, the commit, or the decision.
 - **Absolute dates.** Write `2026-07-17`, never "today" or "last week".
-- **Decisions name a person.** Write who decided by login, with the date and a link to where they said it, or "in conversation" when there is none. A role alone, such as "the project owner", doesn't tell a reader whose decision it was.
+- **Decisions name a person.** Write who decided by login, and when. A role, such as "the project owner", doesn't tell a reader who that was.
 - **Pointers are clickable.** Give file paths, issue and PR references, commit SHAs, docs, and exact commands.
 - **The body is a current-state snapshot.** When the work moves on, update `State` and the acceptance criteria to match the facts. Don't copy board fields such as Status or Priority into the body: the board is their source of truth, and a copy goes stale. Put the chronology in comments, not in the body.
 

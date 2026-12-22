@@ -191,7 +191,7 @@ gh project item-list 7 --owner octo-org --format json --limit 200 \
   --query "parent-issue:octo-org/widgets#40 status:Todo -is:blocked"
 ```
 
-`is:blocked` matches items with an open blocked-by dependency, so `-is:blocked` keeps the items whose prerequisites are all closed. `parent-issue:` matches direct sub-issues, so query each container in a deeper hierarchy. Use the Project's own option names in `status:`, and order the result by Priority. The query reads fields and dependencies, not comments, so an item it returns can still be on [hold](../SKILL.md#check-that-the-work-is-still-wanted): read each candidate's comments, and its parents', before you start it. `gh issue view N --json comments` returns each comment's `author` and `authorAssociation`.
+`is:blocked` matches items with an open blocked-by dependency, so `-is:blocked` keeps the items whose prerequisites are all closed. `parent-issue:` matches direct sub-issues, so query each container in a deeper hierarchy. Use the Project's own option names in `status:`, and order the result by Priority. The query doesn't read comments, so an item it returns can still be on [hold](../SKILL.md#check-that-the-work-is-still-wanted).
 
 ### Labels and assignees
 

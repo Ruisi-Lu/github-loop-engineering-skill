@@ -67,7 +67,7 @@ const report = (overrides: Json = {}): Json => ({
   ...overrides,
 });
 const checked = (result: string): Json => ({ head: "abc1234", criteria: [{ criterion: "Lists are sorted", result, shownBy: "sort.ts:3" }] });
-const leaf = (overrides: Json = {}): Json => ({ issue: 41, start: "base000", risky: false, claims: [], ...overrides });
+const leaf = (overrides: Json = {}): Json => ({ issue: 41, start: "base000", mailbox: "/run/mailbox-41.md", risky: false, claims: [], ...overrides });
 const round = (leaves: Json[], overrides: Json = {}): Json => ({ repo: "owner/repo", brief: "/run/brief.md", check: { model: "small" }, leaves, ...overrides });
 const phaseOf = (call: Call): unknown => call.opts.phase;
 
@@ -120,6 +120,8 @@ test("a leaf agent works in its own worktree from its start commit, on the model
   expect(first?.prompt).toContain("/run/brief.md");
   expect(first?.prompt).toContain("base000");
   expect(first?.prompt).toContain("stop before the first push");
+  // The host refuses a message to it, so the coordinator answers in a file.
+  expect(first?.prompt).toContain("/run/mailbox-41.md");
   // Its conversation ends with its stage, so what it learned has to be on disk.
   expect(first?.prompt).toContain("handoff notes");
   expect(((first?.opts.schema as Json).required as string[]).includes("handoff")).toBe(true);

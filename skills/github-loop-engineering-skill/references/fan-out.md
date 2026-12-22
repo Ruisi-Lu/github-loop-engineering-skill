@@ -66,7 +66,7 @@ How the host starts an agent decides what the agent knows, where its commits end
 
 **Name the model and the effort.** Choose each agent's model and effort for its leaf's risk rather than one setting for every leaf, and name both on the start when the host takes them. Guidance from the repository, the organization, or the user on models and effort wins, and so does an agent type that fixes its own. Write each agent's model into the run log, because the [verification record](pull-requests.md#verification-record) names the model behind each entry.
 
-**Run a round as a workflow where the host has one.** Some hosts can run a script that starts a round's agents, passes each agent's result to the next stage, and shows the user how far every stage is, such as Claude Code's dynamic workflows. On such a host, hand out a round of two or more leaves through a workflow, as [fan-out-workflow.md](fan-out-workflow.md) describes: the leaf agents, the acceptance check, and the verifier are its stages, each stage reports its progress, and each agent returns its report as structured output with fixed fields. The script only starts agents and carries their results. Answering questions, the review, the review lane, the batches, every push, and every merge stay with you.
+**Run a round as a workflow where the host has one.** Some hosts can run a script that starts a round's agents, passes each agent's result to the next stage, and shows the user how far every stage is, such as Claude Code's dynamic workflows. On such a host, hand out a round of two or more leaves through a workflow. When they are turned off, [have them turned on](fan-out-workflow.md#check-that-workflows-are-on) first. [fan-out-workflow.md](fan-out-workflow.md) describes the round: the leaf agents, the acceptance check, and the verifier are its stages, each stage reports its progress, and each agent returns its report as structured output with fixed fields. The script only starts agents and carries their results. Answering questions, the review, the review lane, the batches, every push, and every merge stay with you.
 
 ## Agent report
 
@@ -100,7 +100,7 @@ A leaf agent asks you when its issue, the brief, and the repository don't answer
 - Give the acceptance check and the [verifier](#verify-risky-leaves-independently) the issue, not your conversation with the agent. The issue carries every answer that changed the work.
 - When a second agent asks the same question, the brief is missing it. Add it to the brief, so every later agent reads it, and answer by pointing there.
 
-How the question reaches you depends on the host. When an agent can message you while it runs, it asks and waits. When it can't, as in a workflow, it commits a checkpoint through the pre-commit gate, stops, and puts the question in its report. You answer and resume the same agent, or start a new one on its workspace when the host can't resume it.
+How the question reaches you depends on the host. When an agent can message you while it runs, it asks and waits. In a workflow, you answer in its [mailbox](fan-out-workflow.md#known-problem-a-workflows-agent-takes-no-messages). When it can't reach you, it commits a checkpoint through the pre-commit gate, stops, and puts the question in its report. You answer and resume the same agent, or start a new one on its workspace when the host can't resume it.
 
 ## Review before anything goes out
 
