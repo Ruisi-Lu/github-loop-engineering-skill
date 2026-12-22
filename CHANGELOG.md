@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-23
+
 This is a major version, because agents work differently after the update. They stop at a comment that puts the work off, the skills state principles and limits where they used to give steps, and a fan-out round runs a script that ships with the skill and needs a mailbox for each leaf.
 
 An agent started an issue three days after a maintainer had commented that it was not being considered for now. The comment had changed neither the body nor the Status, so the board still listed the issue as ready. The agent claimed it, wrote a design, merged that as a `review:ai` pull request, and created ten sub-issues. The issue mentioned the comment only after the design was written, and said that "the project owner" had decided to go on, without naming who that was. Nothing in the skill told the agent to look for such a comment before it started, or the merge gate to look for one before it merged.
@@ -385,7 +387,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.7.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.0.0...HEAD
+[7.0.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.7.0...github-loop-engineering--v7.0.0
 [6.7.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.6.0...github-loop-engineering--v6.7.0
 [6.6.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.5.0...github-loop-engineering--v6.6.0
 [6.5.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.4.0...github-loop-engineering--v6.5.0
