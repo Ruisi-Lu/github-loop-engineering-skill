@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+An agent started an issue three days after a maintainer had commented that it was not being considered for now. The comment had changed neither the body nor the Status, so the board still listed the issue as ready. The agent claimed it, wrote a design, merged that as a `review:ai` pull request, and created ten sub-issues. The issue mentioned the comment only after the design was written, and said that "the project owner" had decided to go on, without naming who that was. Nothing in the skill told the agent to look for such a comment before it started, or the merge gate to look for one before it merged.
+
+### Added
+
+- A check that the work is still wanted (`SKILL.md#check-that-the-work-is-still-wanted`, rule 12). Before an agent claims, designs, splits, or hands out an issue, it reads every comment on the issue and its parents. A comment in which someone with write access rejects the work or puts it off is a hold: the agent doesn't start, makes the board say the same, quotes the comment to the user, and asks. Any person can lift the hold once they have seen it, for as much of the work as they agree to, but an agent never can, and a request made before the user saw the comment doesn't count. The issue records who lifted it, by login, in its body and in a comment, which notifies the person who wrote the hold. A hold found after the start stops the work where it is.
+
+### Changed
+
+- Merge gate condition 7 also fails while a hold stands on the pull request, a closing issue, or a parent (`references/pull-requests.md#merge-gate`). The gate reads the comments themselves, not only the body's account of them.
+- A fan-out reads the comments on the parent and each leaf before it hands a leaf out (`SKILL.md#fan-out-from-a-parent-issue`, `references/gh-cli.md#find-work-that-can-start-now`). The ready-set query sees only fields and dependencies.
+- An issue names the person behind a decision by login, not by role, and its body has to agree with its comments (`references/work-item-format.md`).
+
 ## [6.7.0] - 2026-12-20
 
 Claude Code 2.1.353 starts agents in ways the skill didn't account for. Its dynamic workflows run a round of agents from a script, show the user each stage's progress, and return each agent's result as structured output, and the skill had no way to use them. It can start an agent as a fork, a copy of the coordinator's conversation on the coordinator's model, which is no fresh reader for the acceptance check or the verifier. And it can start an agent in a remote environment, whose commits reach the coordinator only through a push.

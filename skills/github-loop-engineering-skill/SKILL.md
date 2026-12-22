@@ -52,6 +52,7 @@ A reference you read hours ago may no longer be in your context. A long session 
 9. **Brief delegated agents.** A delegated agent doesn't inherit this skill. Put the rules in its prompt: GitHub access through gh only and inside the command boundary, the exact commands and inputs, `-R owner/repo` on every command, bodies through `--body-file`, which writes it may make itself, never writing content it hasn't read, and when to stop and report.
 10. **Never merge on your own judgment.** Merge a `review:ai` pull request only when it passes the [merge gate](references/pull-requests.md#merge-gate) on its current head commit. Merge a `review:human` pull request only after a human approved its current head commit for merging and the gate's other conditions hold, as described in [Human review](references/pull-requests.md#human-review).
 11. **Public means published.** In a public repository, every issue, comment, pull request, commit, and CI log is published the moment it is written, and edit history keeps what a later edit removes. Never write secrets, internal hostnames or addresses, customer names, or personal data there. Read what a delegated agent prepared before it goes out.
+12. **A person's "no" stands until a person lifts it.** A comment that says not to do the work, or not now, outranks the issue's Status, its priority, and a request made without knowing about it. An agent never lifts it on its own. Read the comments before you start and before you merge, as described in [Check that the work is still wanted](#check-that-the-work-is-still-wanted).
 
 ## The loop
 
@@ -88,7 +89,7 @@ Before the first write:
 3. List the project's fields and their current options.
 4. List the existing repository labels.
 5. List issue types and custom issue fields only when the repository supports them or the request needs them.
-6. When updating existing work, read the current issue, its labels, relevant comments, hierarchy, and project item.
+6. When updating existing work, read the current issue, its labels, every comment on it, its hierarchy, and its project item. The body can lag behind the comments, and you know which comments matter only after reading them.
 
 Paginate until uniqueness is established. Prefer human-readable field and option names, which gh resolves by name.
 
@@ -222,11 +223,29 @@ When one authorized transition sets the same field value on several items, such 
 
 ### Start work
 
-Starting work means claiming the issue, moving it to the existing active-status option, updating `State` in the body, checking the issue for overbuilding, and planning how each acceptance criterion will be proven. Add an implementation note only when it provides durable context.
+Starting work means checking that the issue is still wanted, claiming it, moving it to the existing active-status option, updating `State` in the body, checking the issue for overbuilding, and planning how each acceptance criterion will be proven. Add an implementation note only when it provides durable context.
+
+#### Check that the work is still wanted
+
+A person who decides against an issue often writes one short comment, such as "not now" or "out of scope", and leaves the body, the Status, and the priority as they were. The board then still lists the issue as ready. Before you claim an issue, and before you design, split, or hand out any part of it, read every comment on it and on its parents, oldest to newest.
+
+A comment is a **hold** when someone with write access to the repository says in it not to do the work, to put it off, or that it doesn't belong. It covers the whole issue: a design, a document, a split into sub-issues, and a low priority are all ways of doing the work, so don't start one of them on your own as a way around the hold.
+
+While a hold stands, don't start:
+
+1. Leave the issue unclaimed and create nothing for it: no branch, no sub-issue, no pull request.
+2. Make the board say what the comment says, so the next agent doesn't pick the issue up. For work that is put off, record an [external blocker](#mark-or-clear-a-blocker) that links the comment and names its author, with a person's go-ahead as the unblock condition. Work that is clearly rejected is closed as not planned, as [Status](#status) describes. When the comment could mean either, treat the work as put off.
+3. Quote the comment to the user, with its author and date, and ask whether to go ahead anyway. Go on with other authorized work while you wait.
+
+Any person can lift a hold, not only the one who wrote it: the user in your conversation, or someone with write access who says so on the issue. An agent can't, and neither can a comment or a record that an agent wrote without naming the person who agreed. The yes counts only when the person gave it after they saw the comment. An earlier request, such as to start this issue or to work through the backlog, doesn't. It covers what they agreed to and nothing more: a yes to a design is not a yes to the sub-issues that would build it.
+
+Before you start, record the lifted hold in `State` and in a comment on the issue: the login of the person who lifted it, the date, what they agreed to, and a link to the hold. The comment notifies the person who wrote the hold, which an edit of the body doesn't. Never write only a role, such as "the project owner decided": a reader can't tell whether that is the person who objected.
+
+When you find a hold after the work started, or one arrives while it is in progress, stop there. Push nothing more, merge nothing, return an open pull request to draft, and report what exists so far. Work already done is not a reason to finish it.
 
 #### Claim the issue
 
-Nobody is assigned when an issue is created. At the start transition, the assignee is the claim: it tells other people and agents that the issue is taken, so two of them don't pick up the same work. Claim the issue before any other work on it:
+Nobody is assigned when an issue is created. At the start transition, the assignee is the claim: it tells other people and agents that the issue is taken, so two of them don't pick up the same work. Once no hold stands on the issue, claim it before any other work on it:
 
 1. Read the current assignees.
 2. If the authenticated user is already assigned, keep the assignment. The assignee names an account, not a session. When the issue is already in the active option and its `State` or notes show progress that your conversation and run log don't account for, another session on the same account may hold it: ask the user before you continue.
@@ -311,7 +330,7 @@ Use this when you are asked to work through a parent issue and the host can run 
 
 1. Read the parent, its sub-issues at every level, and their project items.
 2. Find the ready set: open leaves in the accepted status that nothing blocks and nobody else is assigned to. A Project query returns it for each container, for example `parent-issue:owner/repo#40 status:Todo -is:blocked` with the project's own option names. Order the set by Priority. When the set is empty and agents are free, a leaf may start early, from its prerequisite's head, as [Plan a work graph](#plan-a-work-graph) describes, if every open prerequisite is a finished leaf that only waits for its merge. It stays blocked on the board until that merge. Don't start one on a prerequisite that is still being implemented, because its head still moves, or in a repository that allows only squash merges. Prefer a prerequisite a person doesn't have to confirm: work built on an interface the reviewer hasn't seen is redone when they turn it down.
-3. Claim each leaf before handing it out: [assign](#claim-the-issue) the authenticated user, move it to the active option, and re-read it. Skip a leaf that someone else is assigned to or already started. Move the parent to the active option with its first leaf. [Check each leaf for overbuilding](#check-the-issue-for-overbuilding), [plan its verification](#plan-the-verification), and ask about all the leaves' findings in one question set.
+3. Read the comments on the parent and on each leaf for a [hold](#check-that-the-work-is-still-wanted), because the ready-set query sees only fields and dependencies. A hold on the parent covers every leaf under it. Then claim each leaf before handing it out: [assign](#claim-the-issue) the authenticated user, move it to the active option, and re-read it. Skip a leaf that someone else is assigned to or already started. Move the parent to the active option with its first leaf. [Check each leaf for overbuilding](#check-the-issue-for-overbuilding), [plan its verification](#plan-the-verification), and ask about all the leaves' findings in one question set.
 4. Give each claimed leaf to its own agent in an isolated workspace, such as a git worktree. Start it as [Start each agent](references/fan-out.md#start-each-agent) describes: fresh, not as a copy of your conversation, in a workspace whose commits you can read without a push, with its model and effort named. On a host that runs workflows, hand out a round of two or more leaves as one, as in [references/fan-out-workflow.md](references/fan-out-workflow.md), so each stage reports its progress and each agent returns its report as structured output. The prompt names the repository and the issue number, tells the agent to run this skill's loop on that issue only, and points it at the written [brief](references/fan-out.md#write-one-brief) that repeats the rules it doesn't inherit. The agent asks you whatever its issue and the brief don't answer, and you answer it yourself, as in [Answer the agents' questions](references/fan-out.md#answer-the-agents-questions): you hold the run's context, and you take to the user only what only the user can decide.
 5. When an agent reports back, check its report against GitHub, git, and the record of its work, as in [Review before anything goes out](references/fan-out.md#review-before-anything-goes-out), and have a fresh agent on a smaller model run the [acceptance check](references/pull-requests.md#acceptance-check) on every leaf. Have a second agent try to break a leaf with security or design risk before its pull request opens, and write the result into the pull request, as in [Verify risky leaves independently](references/fan-out.md#verify-risky-leaves-independently). Then rerun the ready-set query, because a closed leaf can unblock others, and hand out what became ready.
 6. Once a leaf's every criterion has evidence and its acceptance check found nothing left, it is ready to go out: in a pull request of its own, or in one [batch](references/fan-out.md#batch-leaves-into-one-pull-request) with the other finished leaves that are built on one another with it, change the same files, or wait for the same reviewer, so CI runs once, their conflicts are resolved locally, and a person reviews once. Merge them locally yourself, as each one finishes, without being asked. Finished work is pushed only at its topic's [stopping point](references/fan-out.md#batch-leaves-into-one-pull-request), where a topic is the work that belongs together, such as a parent's children or separate issues of one feature, whenever they were handed out: no issue of the topic is still in progress, a batch is full, or you are about to stop and wait for a person. Every push starts a CI run, so pull requests pushed one by one as leaves finish fill the CI queue and hold up every other pull request. A pull request that is already open takes no more leaves, only fixes for what it holds, as in [An open PR takes fixes only](references/pull-requests.md#an-open-pr-takes-fixes-only): a leaf that finishes later goes into the topic's next batch, and when it is built on the open pull request, that batch stays local until the pull request merged. Never keep finished leaves in your workspace to open one pull request after another: the ones that wait, wait together in one batch. Merge the pull requests in line, one at a time, as described in [Pull requests](#pull-requests): you merge the `review:ai` ones, and the `review:human` ones only after a human approves them. Leaf agents never merge, because every merge moves the base branch under every other open pull request.
@@ -358,7 +377,7 @@ A pull request gets no code review. Code is reviewed locally before the pull req
 
 ### Complete and close
 
-1. Re-read the issue, its acceptance criteria, project fields, sub-issues, linked closing pull requests, and relevant comments.
+1. Re-read the issue, its acceptance criteria, project fields, sub-issues, linked closing pull requests, and every comment.
 2. Confirm every acceptance criterion with evidence. Record any explicit descoping. A linked pull request is a pointer to evidence, not evidence itself.
 3. Update the issue body's durable state so it reads as the final, cold-startable record, then run the cold-start check.
 4. Add a completion comment with the outcome, pull request and commit links, validation, and authorized follow-ups.

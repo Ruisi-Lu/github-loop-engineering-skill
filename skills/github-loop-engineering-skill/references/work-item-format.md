@@ -10,6 +10,7 @@ Follow repository issue templates and language conventions first. Use this forma
 - **Every required section is present.** If a section truly does not apply, write `N/A` rather than omitting it, so a reader can tell that nothing is missing.
 - **Self-contained.** No references that only make sense inside a session or someone's head, such as "the bug from before" or "as discussed". Name the file, the issue, the commit, or the decision.
 - **Absolute dates.** Write `2026-07-17`, never "today" or "last week".
+- **Decisions name a person.** Write who decided by login, with the date and a link to where they said it, or "in conversation" when there is none. A role alone, such as "the project owner", doesn't tell a reader whose decision it was.
 - **Pointers are clickable.** Give file paths, issue and PR references, commit SHAs, docs, and exact commands.
 - **The body is a current-state snapshot.** When the work moves on, update `State` and the acceptance criteria to match the facts. Don't copy board fields such as Status or Priority into the body: the board is their source of truth, and a copy goes stale. Put the chronology in comments, not in the body.
 
@@ -22,6 +23,7 @@ Run this check before creating an issue, after each substantial body update, at 
 3. Is every date absolute, and is every reference resolvable without chat history?
 4. Can each acceptance criterion be verified by a command, an observable behavior, or an artifact, before the pull request that closes it merges?
 5. Does `State` reflect the latest verified progress, not the state when the issue was created, without restating board fields? If the work waits for a human review, does it say why and what the reviewer must confirm?
+6. Does the body agree with the comments? A comment that puts off, rejects, or changes the work is reflected in `State`, with a link to it.
 
 If any answer is no, fix the body before continuing the transition.
 
