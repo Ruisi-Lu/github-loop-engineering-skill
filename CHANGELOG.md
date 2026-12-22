@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-23
+
 A person who confirms an interface change had to open the running screen, because the skill accepted no screenshot in its place. gh can now upload images and videos, so most changes can be judged where they are described.
 
 ### Added
@@ -398,7 +400,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.0.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.1.0...HEAD
+[7.1.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.0.0...github-loop-engineering--v7.1.0
 [7.0.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.7.0...github-loop-engineering--v7.0.0
 [6.7.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.6.0...github-loop-engineering--v6.7.0
 [6.6.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.5.0...github-loop-engineering--v6.6.0
