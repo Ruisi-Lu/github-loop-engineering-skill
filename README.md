@@ -61,7 +61,7 @@ Then, in Claude Code:
 /reload-plugins
 ```
 
-This installs three skills, and a hook that tells the agent when the plugin was updated. The hook uses no network. There is no server and no extra token: everything goes through your own `gh`, under your Claude Code permission rules.
+This installs three skills, and a hook that tells the agent to read them again when the plugin was updated and when the conversation was compacted. The hook uses no network. There is no server and no extra token: everything goes through your own `gh`, under your Claude Code permission rules.
 
 - **Updates:** turn on auto-update for the marketplace in the **Marketplaces** tab of `/plugin`. It is off by default.
 - **Parallel work:** turn on **Dynamic workflows** in `/config` to follow the progress of every agent. The Pro plan leaves it off. Without it, agents still work in parallel, but you see less of it.

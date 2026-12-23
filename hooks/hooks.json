@@ -1,5 +1,5 @@
 {
-  "description": "Tell the agent at session start when this plugin's version changed, so that it reads the skills again",
+  "description": "Tell the agent at session start when this plugin's version changed, and when the conversation was compacted, so that it reads the skills again",
   "hooks": {
     "SessionStart": [
       {

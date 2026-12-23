@@ -1,5 +1,6 @@
 /**
- * Tests for the SessionStart hook that tells the agent the plugin's version changed.
+ * Tests for the SessionStart hook that tells the agent the plugin's version changed, or that the
+ * conversation was compacted.
  *
  * Each test runs the real script with a throwaway plugin root and data directory.
  */
@@ -35,8 +36,11 @@ function install(version: string, pluginRoot = root): void {
 
 type Run = { exitCode: number; stdout: string; stderr: string };
 
-function start(session: string | undefined, env: Record<string, string | undefined> = {}): Run {
-  const input = session === undefined ? "" : JSON.stringify({ session_id: session, hook_event_name: "SessionStart" });
+function start(session: string | undefined, env: Record<string, string | undefined> = {}, source?: string): Run {
+  const input =
+    session === undefined && source === undefined
+      ? ""
+      : JSON.stringify({ session_id: session, hook_event_name: "SessionStart", source });
   const result = Bun.spawnSync(["sh", script], {
     stdin: Buffer.from(input),
     env: { PATH: process.env.PATH, CLAUDE_PLUGIN_ROOT: root, CLAUDE_PLUGIN_DATA: data, ...env },
@@ -55,6 +59,19 @@ function notice(run: Run): { systemMessage: string; context: string } {
 
 function silent(run: Run): void {
   expect(run).toEqual({ exitCode: 0, stdout: "", stderr: "" });
+}
+
+/** The notice after a compaction alone: context for the agent, and no line for the user. */
+function reminder(run: Run): string {
+  expect(run.exitCode).toBe(0);
+  expect(run.stderr).toBe("");
+  const parsed = JSON.parse(run.stdout) as {
+    systemMessage?: string;
+    hookSpecificOutput: { hookEventName: string; additionalContext: string };
+  };
+  expect(parsed.systemMessage).toBeUndefined();
+  expect(parsed.hookSpecificOutput.hookEventName).toBe("SessionStart");
+  return parsed.hookSpecificOutput.additionalContext;
 }
 
 test("the first run records the version and says nothing", () => {
@@ -148,4 +165,70 @@ test("a data directory that can't be created says nothing", () => {
   install("1.0.0");
   writeFileSync(join(work, "file"), "");
   silent(start("session-a", { CLAUDE_PLUGIN_DATA: join(work, "file", "data") }));
+});
+
+test("a session that starts after a compaction is told to read the skills again, every time", () => {
+  install("1.0.0");
+  silent(start("session-a", {}, "startup"));
+  for (const _ of [1, 2]) {
+    const context = reminder(start("session-a", {}, "compact"));
+    expect(context).toContain("This conversation was just compacted");
+    expect(context).toContain("The plugin is at version 1.0.0");
+    expect(context).toContain("read the skill and each reference again, from " + join(root, "skills"));
+    expect(context).not.toContain("changed from version");
+  }
+});
+
+test("any other start of an unchanged version says nothing", () => {
+  install("1.0.0");
+  silent(start("session-a", {}, "startup"));
+  for (const source of ["startup", "resume", "clear", "compacted", "precompact", "COMPACT", 'compact","x":"y', ""]) {
+    silent(start("session-a", {}, source));
+  }
+});
+
+test("a compaction in a conversation the hook has not seen is told too, and recorded", () => {
+  install("1.0.0");
+  expect(reminder(start("session-a", {}, "compact"))).toContain("The plugin is at version 1.0.0");
+  expect(readdirSync(join(data, "sessions"))).toEqual(["session-a"]);
+  silent(start("session-a", {}, "resume"));
+});
+
+test("a compaction after an update gives both notices in one, and the user the line about the update", () => {
+  install("1.0.0");
+  silent(start("session-a"));
+  install("1.1.0");
+  const { systemMessage, context } = notice(start("session-a", {}, "compact"));
+  expect(systemMessage).toBe("github-loop-engineering changed from 1.0.0 to 1.1.0");
+  expect(context).toContain("This conversation was just compacted");
+  expect(context).toContain("The plugin is at version 1.1.0");
+  expect(context).toContain("changed from version 1.0.0 to 1.1.0");
+  expect(context).toContain("This conversation last started under 1.0.0");
+  expect(reminder(start("session-a", {}, "compact"))).not.toContain("changed from version");
+});
+
+test("a compaction is told without a data directory, and without a session id", () => {
+  install("1.0.0");
+  expect(reminder(start("session-a", { CLAUDE_PLUGIN_DATA: undefined }, "compact"))).toContain("just compacted");
+  expect(existsSync(data)).toBe(false);
+  writeFileSync(join(work, "file"), "");
+  expect(reminder(start("session-a", { CLAUDE_PLUGIN_DATA: join(work, "file", "data") }, "compact"))).toContain(
+    "just compacted",
+  );
+  expect(reminder(start(undefined, {}, "compact"))).toContain("just compacted");
+  expect(readdirSync(join(data, "sessions"))).toEqual([]);
+});
+
+test("a compaction without a plugin root, a manifest, or a version says nothing", () => {
+  install("1.0.0");
+  silent(start("session-a", { CLAUDE_PLUGIN_ROOT: undefined }, "compact"));
+  silent(start("session-a", { CLAUDE_PLUGIN_ROOT: join(work, "absent") }, "compact"));
+  writeFileSync(join(root, ".claude-plugin", "plugin.json"), "{}");
+  silent(start("session-a", {}, "compact"));
+});
+
+test("the notice after a compaction is valid JSON for a plugin path with quotes and backslashes", () => {
+  const odd = join(work, 'pl"ug\\in');
+  install("1.0.0", odd);
+  expect(reminder(start("session-a", { CLAUDE_PLUGIN_ROOT: odd }, "compact"))).toContain(join(odd, "skills"));
 });

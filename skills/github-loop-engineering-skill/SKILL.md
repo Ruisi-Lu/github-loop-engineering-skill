@@ -37,7 +37,7 @@ Five ideas carry the skill:
 | [references/initialization.md](references/initialization.md) | When a repository's issues or board are used for the first time |
 | [references/issue-templates.md](references/issue-templates.md) | When installing issue templates, or when a repository's templates differ from this skill's in [assets/issue-templates/](assets/issue-templates/) |
 
-A reference you read hours ago may no longer be in your context. A long session is compacted or summarized by its host, and the summary keeps what you did, not the rules you followed. When the conversation says it continues from a summary, or you can no longer find a reference's text in it, read this file and the reference again before the next operation it covers. Working from what you remember of a rule is how a long run drifts away from it.
+A reference you read hours ago may no longer be in your context. A long session is compacted or summarized by its host, and the summary keeps what you did, not the rules you followed. When the conversation says it continues from a summary, or you can no longer find a reference's text in it, read this file and the reference again before the next operation it covers. Working from what you remember of a rule is how a long run drifts away from it. Installed as a plugin, this skill reminds you at the start of the session that follows a compaction. A standalone copy has no hook, and not every host starts a session then, so don't wait for the reminder.
 
 ## Rules
 
