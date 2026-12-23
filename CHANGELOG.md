@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+Finished leaves are combined locally so that pull requests don't block each other. Two rules worked against that: a batch held at most five leaves, and finished work was pushed as soon as a batch was full or a round of agents was done. Either way, the next pull request waited for the one before it, met its conflicts, and ran CI again.
+
+### Changed
+
+- A batch has no size limit (`references/fan-out.md#batch-leaves-into-one-pull-request`). No reason for the limit of five was recorded, and what keeps a batch safe doesn't depend on its size: each leaf has its own acceptance check and its own merge commit.
+- A topic's finished work stays local while another of its leaves is in progress or can start (`references/fan-out.md#batch-leaves-into-one-pull-request`). A full batch and the end of a round are no longer reasons to push. Before the coordinator stops or waits for a person, everything finished still goes out, except a batch built on a pull request that is still open. A repository that allows only squash merges has no batches, so nothing is held for the next round there.
+- A leaf can start early from a prerequisite that is still local (`SKILL.md#fan-out-from-a-parent-issue`). The prerequisite has to have passed its review, its acceptance check, and, for a risky leaf, the independent verification. A leaf with several open prerequisites can start early only when one head contains them all. The coordinator looks for such a leaf each time one passes, not only after a merge.
+
+### Fixed
+
+- A batch rebuilt without a broken leaf could still contain it (`references/fan-out.md#batch-leaves-into-one-pull-request`). A leaf built on the broken one carries its commits, so merging that leaf brought them back. Both are now left out.
+- The merge gate could miss commits of a large pull request (`references/gh-cli.md#canonical-operations`). `gh pr view --json commits` stops at 100 commits and the API at 250, both without a warning, and the skill named neither limit.
+
 ## [7.2.0] - 2026-12-23
 
 A compaction removes the skills' text from a conversation, and with it the rule that says to read them again. The plugin now says so itself at that moment.

@@ -69,7 +69,7 @@ The result has one entry for each leaf, in the order of the input. A leaf that r
 
 A leaf without a report may still have left work in its workspace.
 
-Write each check and verification into the [verification record](pull-requests.md#verification-record) with the model you passed for it. Then rerun the ready-set query.
+Write each check and verification into the [verification record](pull-requests.md#verification-record) with the model you passed for it. Then go back to step 1 of [Fan out from a parent issue](../SKILL.md#fan-out-from-a-parent-issue).
 
 ## Resume a workflow
 

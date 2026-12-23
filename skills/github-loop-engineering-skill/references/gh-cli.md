@@ -100,7 +100,7 @@ Never run these unless the user asks for exactly that operation: `gh repo delete
 | Read Project workflows | `gh api graphql` on `projectV2.workflows`, as in [Read project workflows](#read-project-workflows) |
 | Read a pull request | `gh pr view N --json number,title,body,state,isDraft,isCrossRepository,headRefName,headRefOid,baseRefName,mergeable,labels,latestReviews,reviewDecision,closingIssuesReferences,author` |
 | Read a PR's files | `gh api repos/{owner}/{repo}/pulls/N/files --paginate --jq '.[].filename'`. `gh pr view --json files` stops at 100 |
-| Read a PR's commits | `gh pr view N --json commits`, or `gh api repos/{owner}/{repo}/pulls/N/commits --paginate` for many |
+| Read a PR's commits | `gh api repos/{owner}/{repo}/pulls/N/commits --paginate --jq '.[].sha'`, which stops at 250. `gh pr view --json commits` stops at 100. For more, use `git rev-list <base>..<head>` on a local fetch |
 | Read a PR's comments and reviews | `gh pr view N --json comments,reviews` |
 | Read a PR's CI | `gh pr checks N --json name,state,bucket,workflow,event,link` |
 | Read a commit's workflow runs | `gh run list --commit SHA --json databaseId,workflowName,event,status,conclusion,headSha --limit 100` |
