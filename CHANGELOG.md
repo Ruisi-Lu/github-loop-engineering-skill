@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [7.2.0] - 2026-12-23
+
+A compaction removes the skills' text from a conversation, and with it the rule that says to read them again. The plugin now says so itself at that moment.
+
 ### Added
 
 - The plugin reminds the agent to read the skills again after a compaction (`hooks/update-notice.sh`). The skill already said to, but that sentence is part of the text a compaction removes. On 2026-12-23 a coordinator handed out a round of four leaves by ordinary delegation instead of a workflow, because the reference that asks for one was no longer in its context. The session-start hook now also speaks when a session starts after a compaction: it tells the agent that the skills' text is gone from its context, which version the plugin is at, and where the skills are. This is context for the agent only, and the user sees no line for it. It needs no data directory and no network, and it says nothing at any other start of an unchanged version. A compaction after an update gives both notices in one.
@@ -404,7 +408,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.1.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.2.0...HEAD
+[7.2.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.1.0...github-loop-engineering--v7.2.0
 [7.1.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.0.0...github-loop-engineering--v7.1.0
 [7.0.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.7.0...github-loop-engineering--v7.0.0
 [6.7.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.6.0...github-loop-engineering--v6.7.0
