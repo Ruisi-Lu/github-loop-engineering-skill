@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [7.3.0] - 2026-12-23
+
 Finished leaves are combined locally so that pull requests don't block each other. Two rules worked against that: a batch held at most five leaves, and finished work was pushed as soon as a batch was full or a round of agents was done. Either way, the next pull request waited for the one before it, met its conflicts, and ran CI again.
 
 ### Changed
@@ -421,7 +423,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.2.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.3.0...HEAD
+[7.3.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.2.0...github-loop-engineering--v7.3.0
 [7.2.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.1.0...github-loop-engineering--v7.2.0
 [7.1.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.0.0...github-loop-engineering--v7.1.0
 [7.0.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v6.7.0...github-loop-engineering--v7.0.0
