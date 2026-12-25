@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+New issues often had no milestone. The skill told an agent to set Priority when it creates an issue, but for a milestone it only said to use one that exists. In one repository no open issue lacked a Priority, while four out of five had no milestone, so nobody could read from the milestones what was still missing.
+
+### Added
+
+- An agent decides an issue's milestone when it creates the issue (`SKILL.md#milestone`). A sub-issue or a prerequisite of an issue in a milestone belongs to that milestone too. An issue that no open milestone needs keeps the field empty, which says that it isn't scheduled, and the agent names it in its report instead of picking a milestone to fill the field. When a parent or a dependency changes, the milestones are checked again. Guidance in the repository that defines the scope differently still wins.
+
+### Changed
+
+- A follow-up issue gets the parent and the milestone that apply (`SKILL.md#frame`). The old text asked for one or the other, so an issue with a parent could go without a milestone.
+- Creating an issue, creating a parent's children, and splitting an issue each name the milestone as something to set, and the read-back covers it (`SKILL.md#operations`).
+
 ## [7.3.0] - 2026-12-23
 
 Finished leaves are combined locally so that pull requests don't block each other. Two rules worked against that: a batch held at most five leaves, and finished work was pushed as soon as a batch was full or a round of agents was done. Either way, the next pull request waited for the one before it, met its conflicts, and ran CI again.

@@ -78,7 +78,7 @@ Name the current state, one authorized next state, the mutations, the proof, and
 - Project fields are the source of truth for board state. Copy them into labels only where the repository already does.
 - Labels, issue types, statuses, and fields are reused, never created, outside an authorized initialization or an explicit request.
 - Nobody is assigned on creation unless the user names someone. The assignee is the claim made when work starts.
-- A follow-up you discover is a proposal. Create it only when the user asked for that or the repository has a standing intake policy, with its milestone or parent, and keep it out of the current run unless it belongs there. A run that takes on every follow-up doesn't finish.
+- A follow-up you discover is a proposal. Create it only when the user asked for that or the repository has a standing intake policy, with the parent and the [milestone](#milestone) that apply, and keep it out of the current run unless it belongs there. A run that takes on every follow-up doesn't finish.
 
 ### Act
 
@@ -135,6 +135,16 @@ Set Priority when you create an issue, by best judgment against those meanings, 
 
 When the repository mirrors priority in labels, read the full current label set, remove only the superseded priority label, add the new one, and preserve every unrelated label. An organization can also define an issue field named Priority. It is separate from the Project's field, so set it only when repository guidance chose it as the mirror.
 
+### Milestone
+
+Where the repository plans with milestones, decide an issue's milestone when you create it, as you do its Priority, unless repository guidance reserves that for humans. The question is whether an open milestone needs the issue done:
+
+- A sub-issue or a prerequisite of an issue in a milestone belongs to that milestone too. When several milestones need it, it takes the earliest one.
+- A parent takes a milestone only when the milestone needs all of its children. Otherwise only the children it needs take it.
+- An issue that no open milestone needs keeps the field empty, which says that it isn't scheduled. Never pick a milestone just to fill the field, and name these issues in your report.
+
+Relations decide the milestone, so when you add or remove a parent or a dependency, check the milestone of both issues and of what they wait for. Repository guidance that defines a milestone's scope differently wins.
+
 ### Acceptance criteria
 
 Write observable, testable checkbox items. Include commands, user-visible behavior, or concrete artifacts where appropriate. Mark an item complete only when evidence supports it, and record that evidence in an issue comment or in a test report in the repository's docs. Show a visible result with a [screenshot, or a flow with a video](references/gh-cli.md#attach-images-and-videos). Do not close an issue with incomplete criteria unless the user deliberately descopes them and the issue records that decision.
@@ -151,7 +161,7 @@ Use absolute ISO dates (`YYYY-MM-DD`) for blockers, decisions, and completion no
 
 ### Create or update an issue
 
-Search for duplicates before you create. Use only labels, a milestone, and a type that exist. Add the issue to the project, where an auto-add workflow may have been faster, and set its fields. When you update, preserve the rest of the body and every unrelated label. Read back the issue and its project item, and for a set of items every one of them, because a run can stop partway.
+Search for duplicates before you create. Use only labels, a milestone, and a type that exist. Add the issue to the project, where an auto-add workflow may have been faster, and set its fields and its [milestone](#milestone). When you update, preserve the rest of the body and every unrelated label. Read back the issue, its milestone, and its project item, and for a set of items every one of them, because a run can stop partway.
 
 ### Start work
 
@@ -206,13 +216,13 @@ A hotspot is a place that many changes extend: a route or permission list, a cha
 
 #### Create the children
 
-Create each child with `gh issue create --parent`, name its parent and prerequisites in `Pointers`, add it to the project, and add the dependencies. Read the whole graph back. When bodies must reference issues that don't exist yet, create them one at a time in a fixed order, and stop at the first number that differs from the one the bodies assume.
+Create each child with `gh issue create --parent`, name its parent and prerequisites in `Pointers`, add it to the project, and set its [milestone](#milestone) and the dependencies. Read the whole graph back. When bodies must reference issues that don't exist yet, create them one at a time in a fixed order, and stop at the first number that differs from the one the bodies assume.
 
 ### Split an issue that turns out too large
 
 An issue that is too large blocks others, because its assignee claims all of it and whatever waits on it waits for all of it. When it won't end in one agent pass and one reviewable change, when someone else could take a part now, or when another issue needs only a part, split it without asking first, unless repository guidance reserves that for humans. In a fan-out, a leaf agent proposes the split and the coordinator makes it.
 
-The original becomes the [parent](references/work-item-format.md#parent-issue) of a [work graph](#plan-a-work-graph). Every criterion moves into a child or into the parent's done criteria, so none is lost, and finished progress moves with it. Keep only the leaf you continue: unassign yourself from the parent, leave the other children unassigned in the accepted option, and move a dependency that needs one part to that child. Record the split on the parent.
+The original becomes the [parent](references/work-item-format.md#parent-issue) of a [work graph](#plan-a-work-graph). Every criterion moves into a child or into the parent's done criteria, so none is lost, and finished progress and the milestone move with it. Keep only the leaf you continue: unassign yourself from the parent, leave the other children unassigned in the accepted option, and move a dependency that needs one part to that child. Record the split on the parent.
 
 ### Fan out from a parent issue
 
