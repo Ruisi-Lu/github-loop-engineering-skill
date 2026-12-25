@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [7.4.0] - 2026-12-26
+
 New issues often had no milestone. The skill told an agent to set Priority when it creates an issue, but for a milestone it only said to use one that exists. In one repository no open issue lacked a Priority, while four out of five had no milestone, so nobody could read from the milestones what was still missing.
 
 ### Added
@@ -434,7 +436,8 @@ First versioned release. Earlier commits were unversioned.
 - The docs state the official server's default toolsets exactly. They omit `projects` and `labels`.
 - The README covers Claude Code plugin installation and how each host invokes the skill.
 
-[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.3.0...HEAD
+[Unreleased]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.4.0...HEAD
+[7.4.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.3.0...github-loop-engineering--v7.4.0
 [7.3.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.2.0...github-loop-engineering--v7.3.0
 [7.2.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.1.0...github-loop-engineering--v7.2.0
 [7.1.0]: https://github.com/Ruisi-Lu/github-loop-engineering-skill/compare/github-loop-engineering--v7.0.0...github-loop-engineering--v7.1.0
